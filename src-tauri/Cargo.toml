@@ -1,6 +1,6 @@
 [package]
 name = "kanso"
-version = "0.1.0"
+version = "1.0.0"
 description = "Kanso — Visual Disk Analyzer, Duplicate Finder & Smart Cache Cleaner"
 authors = ["Ramiro Lacci"]
 edition = "2021"

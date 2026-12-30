@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { AlertCircle, RefreshCw } from "lucide-react";
 import { Sidebar } from "./components/Sidebar";
 import { Titlebar } from "./components/Titlebar";
@@ -6,15 +7,41 @@ import { AnalyzerView } from "./features/analyzer/AnalyzerView";
 import { CleanerView } from "./features/cleaner/CleanerView";
 import { DuplicatesView } from "./features/duplicates/DuplicatesView";
 import { useAppStore } from "./stores/useAppStore";
+import { useScanStore } from "./stores/useScanStore";
 
 export default function App() {
   const activeSection = useAppStore((s) => s.activeSection);
+  const setActiveSection = useAppStore((s) => s.setActiveSection);
   const error = useAppStore((s) => s.error);
   const loadInitialData = useAppStore((s) => s.loadInitialData);
+  const goUp = useScanStore((s) => s.goUp);
 
   useEffect(() => {
     void loadInitialData();
   }, [loadInitialData]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey && !e.shiftKey && !e.altKey) {
+        if (e.key === "1") {
+          e.preventDefault();
+          setActiveSection("analyzer");
+        } else if (e.key === "2") {
+          e.preventDefault();
+          setActiveSection("duplicates");
+        } else if (e.key === "3") {
+          e.preventDefault();
+          setActiveSection("cleaner");
+        }
+      } else if (e.altKey && e.key === "ArrowUp" && activeSection === "analyzer") {
+        e.preventDefault();
+        goUp();
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [activeSection, goUp, setActiveSection]);
 
   return (
     <div className="flex h-full flex-col overflow-hidden bg-zinc-950 text-zinc-100">
@@ -42,9 +69,19 @@ export default function App() {
               </div>
             )}
 
-            {activeSection === "analyzer" && <AnalyzerView />}
-            {activeSection === "duplicates" && <DuplicatesView />}
-            {activeSection === "cleaner" && <CleanerView />}
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activeSection}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.14, ease: "easeOut" }}
+              >
+                {activeSection === "analyzer" && <AnalyzerView />}
+                {activeSection === "duplicates" && <DuplicatesView />}
+                {activeSection === "cleaner" && <CleanerView />}
+              </motion.div>
+            </AnimatePresence>
           </div>
         </main>
       </div>
