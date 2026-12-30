@@ -4,6 +4,7 @@ import type {
   DedupProgress,
   DedupResult,
   DriveInfo,
+  QuickFolder,
   ScanProgress,
   ScanResult,
   SystemHealth,
@@ -16,6 +17,7 @@ export const tauriApi = {
     invoke<void>("open_main_window", { section: section ?? null }),
   quitApp: () => invoke<void>("quit_app"),
   listDrives: () => invoke<DriveInfo[]>("list_drives"),
+  listUserFolders: () => invoke<QuickFolder[]>("list_user_folders"),
 
   startScan: (path: string, onProgress: (progress: ScanProgress) => void) => {
     const channel = new Channel<ScanProgress>();

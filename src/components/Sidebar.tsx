@@ -1,11 +1,10 @@
 import { motion } from "motion/react";
 import {
   Copy,
-  Cpu,
+  Eraser,
   HardDrive,
   PieChart,
   RefreshCw,
-  Sparkles,
   Usb,
 } from "lucide-react";
 import { formatBytes, getUsageAccent } from "../lib/format";
@@ -33,8 +32,8 @@ const NAV_ITEMS: Array<{
   {
     id: "cleaner",
     label: "Limpieza",
-    subtitle: "Basura segura",
-    icon: Sparkles,
+    subtitle: "Cachés e instaladores",
+    icon: Eraser,
   },
 ];
 
@@ -46,10 +45,9 @@ export function Sidebar() {
   const setSelectedDrive = useAppStore((s) => s.setSelectedDrive);
   const isLoadingDrives = useAppStore((s) => s.isLoadingDrives);
   const refreshDrives = useAppStore((s) => s.refreshDrives);
-  const health = useAppStore((s) => s.health);
 
   return (
-    <aside className="flex w-64 shrink-0 select-none flex-col justify-between border-r border-kanso-border bg-kanso-surface/75 p-3">
+    <aside className="flex w-64 shrink-0 select-none flex-col border-r border-kanso-border bg-kanso-surface/75 p-3">
       <div className="space-y-6 overflow-y-auto pr-0.5">
         <nav aria-label="Navegación principal" className="space-y-1">
           <p className="px-2.5 pb-1.5 text-[10px] font-medium uppercase tracking-widest text-kanso-subtle">
@@ -74,7 +72,7 @@ export function Sidebar() {
                   <motion.div
                     layoutId="kanso-active-nav"
                     transition={{ type: "spring", stiffness: 420, damping: 34 }}
-                    className="absolute inset-0 rounded-xl border border-kanso-forest/45 bg-kanso-elevated shadow-sm"
+                    className="absolute inset-0 rounded-lg border border-white/[0.08] bg-white/[0.05]"
                   />
                 )}
                 <Icon
@@ -98,7 +96,7 @@ export function Sidebar() {
         <section aria-label="Unidades conectadas" className="space-y-2">
           <div className="flex items-center justify-between px-2.5">
             <p className="text-[10px] font-medium uppercase tracking-widest text-kanso-subtle">
-              Unidades ({drives.length})
+              Unidades
             </p>
             <button
               type="button"
@@ -124,10 +122,10 @@ export function Sidebar() {
                   key={drive.mountPoint}
                   type="button"
                   onClick={() => setSelectedDrive(drive.mountPoint)}
-                  className={`w-full rounded-xl border p-2.5 text-left transition-all ${
+                  className={`w-full rounded-lg border p-2.5 text-left transition-all ${
                     isSelected
-                      ? "border-kanso-forest/55 bg-kanso-elevated"
-                      : "border-kanso-border/70 bg-kanso-base/60 hover:border-kanso-forest/35 hover:bg-kanso-elevated/50"
+                      ? "border-white/[0.1] bg-white/[0.05]"
+                      : "border-transparent bg-kanso-base/50 hover:border-white/[0.06] hover:bg-white/[0.03]"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -167,19 +165,6 @@ export function Sidebar() {
           </div>
         </section>
       </div>
-
-      <footer className="mt-3 border-t border-kanso-border pt-3">
-        <div className="flex items-center justify-between rounded-lg border border-kanso-border/70 bg-kanso-base/70 px-2.5 py-2 text-[11px] text-kanso-muted">
-          <span className="flex items-center gap-1.5">
-            <span className="h-1.5 w-1.5 rounded-full bg-kanso-forest-soft" />
-            Rust Core
-          </span>
-          <span className="flex items-center gap-1 font-mono text-[10px] text-kanso-subtle">
-            <Cpu className="h-3 w-3" />
-            {health ? `${health.cpuCores} hilos` : "..."}
-          </span>
-        </div>
-      </footer>
     </aside>
   );
 }

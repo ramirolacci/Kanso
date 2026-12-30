@@ -13,3 +13,11 @@ pub struct DriveInfo {
     pub usage_percent: f64,
     pub is_removable: bool,
 }
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct QuickFolder {
+    pub id: String,
+    pub label: String,
+    pub path: String,
+}

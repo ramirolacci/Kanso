@@ -123,6 +123,7 @@ pub fn run() {
             commands::open_main_window,
             commands::quit_app,
             commands::list_drives,
+            commands::list_user_folders,
             commands::start_scan,
             commands::cancel_scan,
             commands::start_dedup,

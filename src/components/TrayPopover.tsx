@@ -3,11 +3,11 @@ import { listen } from "@tauri-apps/api/event";
 import {
   ArrowUpRight,
   Copy,
+  Eraser,
   HardDrive,
   PieChart,
   Power,
   RefreshCw,
-  Sparkles,
   Usb,
 } from "lucide-react";
 import { formatBytes, getUsageAccent } from "../lib/format";
@@ -30,14 +30,14 @@ const QUICK_ACTIONS: Array<{
   {
     section: "duplicates",
     label: "Buscar duplicados",
-    desc: "Motor BLAKE3 en 3 etapas",
+    desc: "Detectar copias exactas",
     icon: Copy,
   },
   {
     section: "cleaner",
-    label: "Limpieza segura",
+    label: "Limpieza",
     desc: "Cachés, instaladores y vacías",
-    icon: Sparkles,
+    icon: Eraser,
   },
 ];
 
@@ -124,7 +124,7 @@ export function TrayPopover() {
                   key={drive.mountPoint}
                   type="button"
                   onClick={() => void tauriApi.openMainWindow("analyzer")}
-                  className="w-full rounded-xl border border-kanso-border bg-kanso-surface p-2.5 text-left transition-colors hover:border-kanso-forest/50 hover:bg-kanso-elevated"
+                  className="w-full rounded-lg border border-kanso-border bg-kanso-surface p-2.5 text-left transition-colors hover:border-white/[0.14] hover:bg-kanso-elevated"
                 >
                   <div className="flex items-center justify-between text-xs">
                     <span className="flex items-center gap-1.5 font-medium text-kanso-ink">
@@ -163,7 +163,7 @@ export function TrayPopover() {
                   key={item.section}
                   type="button"
                   onClick={() => void tauriApi.openMainWindow(item.section)}
-                  className="group flex w-full items-center justify-between rounded-xl border border-kanso-border/80 bg-kanso-surface/70 px-3 py-2 text-left transition-colors hover:border-kanso-forest/45 hover:bg-kanso-elevated"
+                  className="group flex w-full items-center justify-between rounded-lg border border-kanso-border bg-kanso-surface/70 px-3 py-2 text-left transition-colors hover:border-white/[0.14] hover:bg-kanso-elevated"
                 >
                   <div className="flex items-center gap-2.5">
                     <Icon className="h-4 w-4 text-kanso-forest-soft" />
@@ -187,7 +187,7 @@ export function TrayPopover() {
       <button
         type="button"
         onClick={() => void tauriApi.openMainWindow()}
-        className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl bg-kanso-gold py-2 text-xs font-semibold text-kanso-base transition-colors hover:bg-kanso-gold-hover"
+        className="btn-primary mt-3 w-full"
       >
         Abrir panel completo
         <ArrowUpRight className="h-3.5 w-3.5" />

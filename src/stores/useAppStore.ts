@@ -1,11 +1,17 @@
 import { create } from "zustand";
 import { tauriApi } from "../lib/tauri";
-import type { DriveInfo, NavSection, SystemHealth } from "../types/kanso";
+import type {
+  DriveInfo,
+  NavSection,
+  QuickFolder,
+  SystemHealth,
+} from "../types/kanso";
 
 interface AppState {
   activeSection: NavSection;
   health: SystemHealth | null;
   drives: DriveInfo[];
+  quickFolders: QuickFolder[];
   selectedDrive: string | null;
   isLoadingDrives: boolean;
   error: string | null;
@@ -19,6 +25,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   activeSection: "analyzer",
   health: null,
   drives: [],
+  quickFolders: [],
   selectedDrive: null,
   isLoadingDrives: false,
   error: null,
@@ -30,9 +37,10 @@ export const useAppStore = create<AppState>((set, get) => ({
   loadInitialData: async () => {
     set({ isLoadingDrives: true, error: null });
     try {
-      const [health, drives] = await Promise.all([
+      const [health, drives, quickFolders] = await Promise.all([
         tauriApi.healthCheck(),
         tauriApi.listDrives(),
+        tauriApi.listUserFolders(),
       ]);
 
       const currentSelected = get().selectedDrive;
@@ -43,6 +51,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       set({
         health,
         drives,
+        quickFolders,
         selectedDrive: validSelection,
         isLoadingDrives: false,
       });

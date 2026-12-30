@@ -39,28 +39,28 @@ export function TreemapChart({
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-800/80 bg-zinc-900/60 px-4 py-2.5 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-kanso-border bg-kanso-surface px-4 py-2.5 text-xs">
         <div className="flex min-w-0 items-center gap-2.5">
           <span className={`h-2 w-2 shrink-0 rounded-full ${activeStyle.dot}`} />
           {activeInfo.isDir ? (
-            <Folder className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
+            <Folder className="h-3.5 w-3.5 shrink-0 text-kanso-forest-soft" />
           ) : (
-            <File className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
+            <File className="h-3.5 w-3.5 shrink-0 text-kanso-muted" />
           )}
-          <span className="truncate font-medium text-zinc-100">
+          <span className="truncate font-medium text-kanso-ink">
             {activeInfo.name}
           </span>
-          <span className="hidden rounded border border-zinc-800 bg-zinc-950 px-1.5 py-0.5 text-[10px] text-zinc-400 sm:inline">
+          <span className="hidden rounded border border-kanso-border bg-kanso-base px-1.5 py-0.5 text-[10px] text-kanso-muted sm:inline">
             {activeStyle.label}
           </span>
         </div>
 
-        <div className="flex shrink-0 items-center gap-3 font-mono tabular-nums text-zinc-400">
-          <span className="font-semibold text-zinc-100">
+        <div className="flex shrink-0 items-center gap-3 font-mono tabular-nums text-kanso-muted">
+          <span className="font-semibold text-kanso-gold">
             {formatBytes(activeInfo.size)}
           </span>
           <span>{activeShare}%</span>
-          <span className="hidden text-zinc-600 sm:inline">·</span>
+          <span className="hidden text-kanso-border sm:inline">·</span>
           <span className="hidden sm:inline">
             {formatNumber(activeInfo.fileCount)}{" "}
             {activeInfo.fileCount === 1 ? "archivo" : "archivos"}
@@ -69,7 +69,7 @@ export function TreemapChart({
       </div>
 
       <div
-        className="relative h-80 w-full overflow-hidden rounded-2xl border border-zinc-800/90 bg-zinc-950 p-1"
+        className="relative h-80 w-full overflow-hidden rounded-xl border border-kanso-border bg-kanso-base p-1"
         onMouseLeave={() => onHover(null)}
       >
         <div className="relative h-full w-full">

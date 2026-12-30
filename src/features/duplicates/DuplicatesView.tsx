@@ -2,14 +2,16 @@ import { useMemo, useState } from "react";
 import {
   AlertCircle,
   AlertTriangle,
+  ArrowUpRight,
   Check,
   CheckCircle2,
   Copy,
   Fingerprint,
+  Folder,
   FolderOpen,
+  HardDrive,
   Loader2,
   ScanSearch,
-  ShieldCheck,
   Square,
   Trash2,
 } from "lucide-react";
@@ -32,6 +34,7 @@ const SIZE_THRESHOLDS = [
 
 export function DuplicatesView() {
   const selectedDrive = useAppStore((s) => s.selectedDrive);
+  const quickFolders = useAppStore((s) => s.quickFolders);
   const refreshDrives = useAppStore((s) => s.refreshDrives);
 
   const minSizeBytes = useDedupStore((s) => s.minSizeBytes);
@@ -82,19 +85,16 @@ export function DuplicatesView() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-kanso-border/70 pb-4">
         <div>
-          <p className="text-xs font-medium uppercase tracking-widest text-kanso-forest-soft">
-            Detector de Duplicados · BLAKE3
-          </p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-kanso-ink">
-            Eliminá archivos idénticos sin riesgo
+          <h1 className="text-xl font-semibold tracking-tight text-kanso-ink">
+            Duplicados
           </h1>
+          <p className="mt-0.5 text-xs text-kanso-muted">
+            Detecta archivos 100% idénticos por contenido real · Las carpetas de
+            sistema se omiten automáticamente
+          </p>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-lg border border-kanso-forest/35 bg-kanso-forest/15 px-3 py-1.5 text-xs text-kanso-forest-soft">
-          <ShieldCheck className="h-3.5 w-3.5" />
-          Protección de carpetas de sistema activa
-        </span>
       </div>
 
       {/* Control panel */}
@@ -112,17 +112,17 @@ export function DuplicatesView() {
 
             <div>
               <p className="text-[11px] text-kanso-subtle">Tamaño mínimo</p>
-              <div className="mt-1 flex items-center gap-1">
+              <div className="segmented-track mt-1">
                 {SIZE_THRESHOLDS.map((t) => (
                   <button
                     key={t.label}
                     type="button"
                     disabled={isRunning}
                     onClick={() => setMinSizeBytes(t.bytes)}
-                    className={`rounded-lg px-2.5 py-1 font-mono text-xs transition-colors ${
+                    className={`segmented-item ${
                       minSizeBytes === t.bytes
-                        ? "bg-kanso-forest font-medium text-white"
-                        : "border border-kanso-border bg-kanso-base text-kanso-muted hover:text-kanso-ink"
+                        ? "bg-kanso-forest text-white shadow-sm"
+                        : "text-kanso-muted hover:text-kanso-ink"
                     }`}
                   >
                     {t.label}
@@ -136,7 +136,7 @@ export function DuplicatesView() {
             <button
               type="button"
               onClick={() => void cancelDedup()}
-              className="inline-flex items-center gap-2 rounded-xl border border-rose-500/40 bg-kanso-base px-4 py-2.5 text-sm font-medium text-rose-300 transition-colors hover:bg-rose-950/40"
+              className="btn-danger h-9 px-4 text-[13px]"
             >
               <Square className="h-3.5 w-3.5 fill-current" />
               Cancelar análisis
@@ -146,10 +146,10 @@ export function DuplicatesView() {
               type="button"
               disabled={!selectedDrive}
               onClick={() => selectedDrive && void startDedup(selectedDrive)}
-              className="inline-flex items-center gap-2 rounded-xl bg-kanso-gold px-4 py-2.5 text-sm font-semibold text-kanso-base transition-colors hover:bg-kanso-gold-hover disabled:opacity-50"
+              className="btn-primary"
             >
               <ScanSearch className="h-4 w-4" />
-              Buscar duplicados en {selectedDrive?.replace(/\\$/, "")}
+              Buscar duplicados
             </button>
           )}
         </div>
@@ -180,20 +180,20 @@ export function DuplicatesView() {
 
       {/* Live 3-Stage Progress */}
       {isRunning && progress && (
-        <section className="rounded-2xl border border-zinc-700/80 bg-zinc-900/70 p-6">
+        <section className="rounded-xl border border-kanso-forest/40 bg-kanso-surface p-6">
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <Loader2 className="h-5 w-5 animate-spin text-zinc-100" />
+              <Loader2 className="h-5 w-5 animate-spin text-kanso-gold" />
               <div>
-                <p className="text-sm font-medium text-zinc-100">
+                <p className="text-sm font-medium text-kanso-ink">
                   {progress.stageLabel}
                 </p>
-                <p className="mt-0.5 max-w-xl truncate font-mono text-[11px] text-zinc-500">
-                  {progress.currentPath || "Procesando candidatos en paralelo..."}
+                <p className="mt-0.5 max-w-xl truncate font-mono text-[11px] text-kanso-subtle">
+                  {progress.currentPath || "Procesando candidatos..."}
                 </p>
               </div>
             </div>
-            <span className="font-mono text-xs tabular-nums text-zinc-400">
+            <span className="font-mono text-xs tabular-nums text-kanso-muted">
               {formatDuration(progress.elapsedMs)}
             </span>
           </div>
@@ -201,8 +201,8 @@ export function DuplicatesView() {
           <div className="mt-5 grid grid-cols-3 gap-2">
             {[
               { id: "scanning", label: "1 · Tamaño exacto" },
-              { id: "partial_hash", label: "2 · Hash parcial" },
-              { id: "full_hash", label: "3 · BLAKE3 completo" },
+              { id: "partial_hash", label: "2 · Muestreo rápido" },
+              { id: "full_hash", label: "3 · Verificación exacta" },
             ].map((s) => {
               const active = progress.stage === s.id;
               return (
@@ -210,8 +210,8 @@ export function DuplicatesView() {
                   key={s.id}
                   className={`rounded-lg border px-3 py-2 font-mono text-xs transition-colors ${
                     active
-                      ? "border-zinc-500 bg-zinc-800 text-zinc-100"
-                      : "border-zinc-800 bg-zinc-950/60 text-zinc-500"
+                      ? "border-kanso-forest bg-kanso-elevated text-kanso-gold"
+                      : "border-kanso-border bg-kanso-base text-kanso-subtle"
                   }`}
                 >
                   {s.label}
@@ -220,13 +220,13 @@ export function DuplicatesView() {
             })}
           </div>
 
-          <div className="mt-4 flex items-center justify-between font-mono text-xs tabular-nums text-zinc-400">
+          <div className="mt-4 flex items-center justify-between font-mono text-xs tabular-nums text-kanso-muted">
             <span>
               Procesados: {formatNumber(progress.processed)}
               {progress.total > 0 ? ` / ${formatNumber(progress.total)}` : ""}
             </span>
             {progress.total > 0 && (
-              <span>
+              <span className="text-kanso-gold">
                 {Math.min(
                   100,
                   Math.round((progress.processed / progress.total) * 100),
@@ -238,63 +238,145 @@ export function DuplicatesView() {
         </section>
       )}
 
+      {/* Idle workspace — quick folder targets so screen feels purposeful */}
+      {!isRunning && !result && (
+        <div className="space-y-5">
+          {quickFolders.length > 0 && (
+            <section className="space-y-2.5">
+              <div className="flex items-center justify-between">
+                <h2 className="text-xs font-medium uppercase tracking-wider text-kanso-subtle">
+                  Buscar en una carpeta puntual
+                </h2>
+                <span className="text-[11px] text-kanso-subtle">
+                  Mucho más rápido que recorrer toda la unidad {selectedDrive}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
+                {quickFolders.map((folder) => (
+                  <button
+                    key={folder.id}
+                    type="button"
+                    onClick={() => void startDedup(folder.path)}
+                    className="group flex flex-col justify-between rounded-xl border border-kanso-border bg-kanso-surface p-3.5 text-left transition-all hover:border-white/[0.14] hover:bg-kanso-elevated"
+                  >
+                    <div className="flex items-center justify-between">
+                      <Folder className="h-4 w-4 text-kanso-forest-soft" />
+                      <ArrowUpRight className="h-3.5 w-3.5 text-kanso-subtle transition-colors group-hover:text-kanso-gold" />
+                    </div>
+                    <div className="mt-3">
+                      <p className="text-xs font-medium text-kanso-ink">
+                        {folder.label}
+                      </p>
+                      <p className="mt-0.5 truncate font-mono text-[10px] text-kanso-subtle">
+                        {folder.path}
+                      </p>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+
+          <section className="grid grid-cols-1 gap-3 md:grid-cols-3">
+            {[
+              {
+                num: "01",
+                title: "Descarte por tamaño",
+                desc: "Ignora al instante cualquier archivo cuyo peso sea único en la carpeta.",
+              },
+              {
+                num: "02",
+                title: "Muestreo de extremos",
+                desc: "Compara los primeros y últimos 4 KB para filtrar falsos positivos sin leer gigas.",
+              },
+              {
+                num: "03",
+                title: "Verificación exacta",
+                desc: "Confirma byte a byte los candidatos reales antes de sugerir qué copia conservar.",
+              },
+            ].map((step) => (
+              <div
+                key={step.num}
+                className="rounded-xl border border-kanso-border/80 bg-kanso-surface/50 p-4"
+              >
+                <span className="font-mono text-[11px] font-medium text-kanso-gold">
+                  {step.num}
+                </span>
+                <p className="mt-1.5 text-xs font-medium text-kanso-ink">
+                  {step.title}
+                </p>
+                <p className="mt-1 text-[11px] leading-relaxed text-kanso-muted">
+                  {step.desc}
+                </p>
+              </div>
+            ))}
+          </section>
+
+          <p className="flex items-center gap-2 text-[11px] text-kanso-subtle">
+            <HardDrive className="h-3.5 w-3.5 text-kanso-forest-soft" />
+            Carpetas omitidas por seguridad: Windows, Program Files, ProgramData
+            y Papelera.
+          </p>
+        </div>
+      )}
+
       {/* Results */}
       {!isRunning && result && (
-        <div className="space-y-4">
+        <div className="space-y-4 pb-20">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div className="rounded-xl border border-zinc-800/80 bg-zinc-900/50 p-4">
-              <p className="text-[11px] text-zinc-500">Espacio recuperable</p>
-              <p className="mt-1 font-mono text-lg font-semibold tabular-nums text-zinc-50">
+            <div className="rounded-xl border border-kanso-border bg-kanso-surface p-4">
+              <p className="text-[11px] text-kanso-subtle">Espacio recuperable</p>
+              <p className="mt-1 font-mono text-lg font-semibold tabular-nums text-kanso-gold">
                 {formatBytes(result.totalWastedBytes)}
               </p>
             </div>
-            <div className="rounded-xl border border-zinc-800/80 bg-zinc-900/50 p-4">
-              <p className="text-[11px] text-zinc-500">Grupos duplicados</p>
-              <p className="mt-1 font-mono text-lg font-semibold tabular-nums text-zinc-50">
+            <div className="rounded-xl border border-kanso-border bg-kanso-surface p-4">
+              <p className="text-[11px] text-kanso-subtle">Grupos duplicados</p>
+              <p className="mt-1 font-mono text-lg font-semibold tabular-nums text-kanso-ink">
                 {formatNumber(result.totalGroups)}
               </p>
             </div>
-            <div className="rounded-xl border border-zinc-800/80 bg-zinc-900/50 p-4">
-              <p className="text-[11px] text-zinc-500">Copias redundantes</p>
-              <p className="mt-1 font-mono text-lg font-semibold tabular-nums text-zinc-50">
+            <div className="rounded-xl border border-kanso-border bg-kanso-surface p-4">
+              <p className="text-[11px] text-kanso-subtle">Copias redundantes</p>
+              <p className="mt-1 font-mono text-lg font-semibold tabular-nums text-kanso-ink">
                 {formatNumber(result.totalDuplicateFiles)}
               </p>
             </div>
-            <div className="rounded-xl border border-zinc-800/80 bg-zinc-900/50 p-4">
-              <p className="text-[11px] text-zinc-500">Tiempo total</p>
-              <p className="mt-1 font-mono text-lg font-semibold tabular-nums text-zinc-50">
+            <div className="rounded-xl border border-kanso-border bg-kanso-surface p-4">
+              <p className="text-[11px] text-kanso-subtle">Tiempo total</p>
+              <p className="mt-1 font-mono text-lg font-semibold tabular-nums text-kanso-muted">
                 {formatDuration(result.durationMs)}
               </p>
             </div>
           </div>
 
           {result.groups.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-2xl border border-zinc-800/80 bg-zinc-900/30 py-14 text-center">
-              <CheckCircle2 className="h-8 w-8 text-emerald-400" />
-              <p className="mt-3 text-sm font-medium text-zinc-100">
+            <div className="flex flex-col items-center justify-center rounded-xl border border-kanso-border bg-kanso-surface/60 py-14 text-center">
+              <CheckCircle2 className="h-8 w-8 text-kanso-forest-soft" />
+              <p className="mt-3 text-sm font-medium text-kanso-ink">
                 No se encontraron archivos duplicados
               </p>
-              <p className="mt-1 text-xs text-zinc-500">
+              <p className="mt-1 text-xs text-kanso-muted">
                 Se analizaron {formatNumber(result.scannedFiles)} archivos con
                 umbral mínimo de {formatBytes(minSizeBytes, 0)}.
               </p>
             </div>
           ) : (
             <>
-              {/* Smart selection toolbar */}
-              <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-800 bg-zinc-950/95 px-4 py-3 backdrop-blur">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-kanso-border bg-kanso-surface px-4 py-2.5">
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={selectKeepOldest}
-                    className="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs text-zinc-200 transition-colors hover:border-zinc-500 hover:text-white"
+                    className="rounded-lg border border-kanso-border bg-kanso-base px-3 py-1.5 text-xs text-kanso-ink transition-colors hover:border-kanso-forest/60 hover:text-kanso-gold"
                   >
                     Conservar más antiguo
                   </button>
                   <button
                     type="button"
                     onClick={selectKeepNewest}
-                    className="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs text-zinc-200 transition-colors hover:border-zinc-500 hover:text-white"
+                    className="rounded-lg border border-kanso-border bg-kanso-base px-3 py-1.5 text-xs text-kanso-ink transition-colors hover:border-kanso-forest/60 hover:text-kanso-gold"
                   >
                     Conservar más reciente
                   </button>
@@ -305,91 +387,53 @@ export function DuplicatesView() {
                         clearSelection();
                         setConfirmTrash(false);
                       }}
-                      className="rounded-lg px-2.5 py-1.5 text-xs text-zinc-400 hover:text-zinc-100"
+                      className="rounded-lg px-2.5 py-1.5 text-xs text-kanso-muted hover:text-kanso-ink"
                     >
                       Limpiar ({selectedPaths.length})
                     </button>
                   )}
                 </div>
 
-                <div className="flex items-center gap-2.5">
-                  {fullySelectedGroups > 0 && (
-                    <span className="inline-flex items-center gap-1 rounded-lg border border-amber-500/30 bg-amber-950/40 px-2.5 py-1 text-[11px] text-amber-300">
-                      <AlertTriangle className="h-3 w-3" />
-                      {fullySelectedGroups} grupo(s) con todas las copias
-                      marcadas
-                    </span>
-                  )}
-
-                  {confirmTrash ? (
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        disabled={isTrashing}
-                        onClick={() => void handleConfirmTrash()}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-rose-500 disabled:opacity-50"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                        {isTrashing
-                          ? "Moviendo..."
-                          : `Confirmar (${formatBytes(selectedBytes)})`}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setConfirmTrash(false)}
-                        className="rounded-lg border border-zinc-700 px-2.5 py-1.5 text-xs text-zinc-300 hover:text-white"
-                      >
-                        Cancelar
-                      </button>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={selectedPaths.length === 0}
-                      onClick={() => setConfirmTrash(true)}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-100 px-3.5 py-1.5 text-xs font-medium text-zinc-950 transition-colors hover:bg-white disabled:opacity-35"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                      Papelera ({selectedPaths.length} ·{" "}
-                      {formatBytes(selectedBytes)})
-                    </button>
-                  )}
-                </div>
+                {fullySelectedGroups > 0 && (
+                  <span className="inline-flex items-center gap-1 rounded-lg border border-kanso-gold/35 bg-kanso-gold/10 px-2.5 py-1 text-[11px] text-kanso-gold">
+                    <AlertTriangle className="h-3 w-3" />
+                    {fullySelectedGroups} grupo(s) con todas las copias marcadas
+                  </span>
+                )}
               </div>
 
-              {/* Duplicate group cards */}
               <div className="space-y-3">
                 {result.groups.slice(0, 100).map((group) => (
                   <div
                     key={group.hash}
-                    className="overflow-hidden rounded-2xl border border-zinc-800/80 bg-zinc-900/40"
+                    className="overflow-hidden rounded-xl border border-kanso-border bg-kanso-surface"
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800/70 bg-zinc-900/70 px-4 py-2.5 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-kanso-border bg-kanso-elevated/75 px-4 py-2.5 text-xs">
                       <div className="flex items-center gap-2.5">
-                        <Copy className="h-3.5 w-3.5 text-zinc-400" />
-                        <span className="font-medium text-zinc-100">
+                        <Copy className="h-3.5 w-3.5 text-kanso-forest-soft" />
+                        <span className="font-medium text-kanso-ink">
                           {group.files[0]?.name}
                         </span>
-                        <span className="rounded border border-zinc-800 bg-zinc-950 px-1.5 py-0.5 font-mono text-[10px] text-zinc-500">
+                        <span className="rounded border border-kanso-border bg-kanso-base px-1.5 py-0.5 font-mono text-[10px] text-kanso-muted">
                           {group.files.length} copias
                         </span>
-                        <span className="hidden items-center gap-1 font-mono text-[10px] text-zinc-600 sm:inline-flex">
+                        <span className="hidden items-center gap-1 font-mono text-[10px] text-kanso-subtle sm:inline-flex">
                           <Fingerprint className="h-3 w-3" />
                           {group.hash.slice(0, 12)}
                         </span>
                       </div>
 
                       <div className="flex items-center gap-3 font-mono tabular-nums">
-                        <span className="text-zinc-400">
+                        <span className="text-kanso-muted">
                           {formatBytes(group.size)} c/u
                         </span>
-                        <span className="text-amber-300">
-                          -{formatBytes(group.wastedBytes)} desperdiciados
+                        <span className="text-kanso-gold">
+                          -{formatBytes(group.wastedBytes)}
                         </span>
                       </div>
                     </div>
 
-                    <div className="divide-y divide-zinc-800/60">
+                    <div className="divide-y divide-kanso-border/60">
                       {group.files.map((file, idx) => {
                         const checked = selectedSet.has(file.path);
                         return (
@@ -397,8 +441,8 @@ export function DuplicatesView() {
                             key={file.path}
                             className={`flex items-center justify-between gap-3 px-4 py-2 text-xs transition-colors ${
                               checked
-                                ? "bg-rose-950/20"
-                                : "hover:bg-zinc-900/70"
+                                ? "bg-kanso-forest/15"
+                                : "hover:bg-kanso-elevated/55"
                             }`}
                           >
                             <button
@@ -409,8 +453,8 @@ export function DuplicatesView() {
                               <span
                                 className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors ${
                                   checked
-                                    ? "border-rose-500 bg-rose-500 text-white"
-                                    : "border-zinc-700 bg-zinc-950"
+                                    ? "border-kanso-forest bg-kanso-forest text-white"
+                                    : "border-kanso-border bg-kanso-base"
                                 }`}
                               >
                                 {checked && <Check className="h-3 w-3" />}
@@ -418,22 +462,22 @@ export function DuplicatesView() {
 
                               <div className="min-w-0">
                                 <div className="flex items-center gap-2">
-                                  <span className="truncate font-medium text-zinc-200">
+                                  <span className="truncate font-medium text-kanso-ink">
                                     {file.name}
                                   </span>
                                   {idx === 0 && (
-                                    <span className="shrink-0 rounded border border-emerald-500/25 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] text-emerald-300">
+                                    <span className="shrink-0 rounded border border-kanso-forest/35 bg-kanso-forest/15 px-1.5 py-0.5 text-[10px] text-kanso-forest-soft">
                                       Más antiguo
                                     </span>
                                   )}
                                 </div>
-                                <p className="truncate font-mono text-[11px] text-zinc-500">
+                                <p className="truncate font-mono text-[11px] text-kanso-subtle">
                                   {file.parentDir}
                                 </p>
                               </div>
                             </button>
 
-                            <span className="hidden shrink-0 font-mono text-[11px] text-zinc-500 sm:inline">
+                            <span className="hidden shrink-0 font-mono text-[11px] text-kanso-subtle sm:inline">
                               {formatDate(file.modifiedMs)}
                             </span>
 
@@ -443,7 +487,7 @@ export function DuplicatesView() {
                                 void tauriApi.revealInExplorer(file.path)
                               }
                               title="Mostrar en Explorador"
-                              className="rounded-lg p-1.5 text-zinc-500 transition-colors hover:bg-zinc-800 hover:text-zinc-100"
+                              className="rounded-lg p-1.5 text-kanso-subtle transition-colors hover:bg-kanso-elevated hover:text-kanso-gold"
                             >
                               <FolderOpen className="h-3.5 w-3.5" />
                             </button>
@@ -455,12 +499,67 @@ export function DuplicatesView() {
                 ))}
 
                 {result.groups.length > 100 && (
-                  <p className="text-center text-xs text-zinc-500">
+                  <p className="text-center text-xs text-kanso-subtle">
                     Mostrando los 100 grupos de mayor impacto de{" "}
                     {formatNumber(result.groups.length)} totales.
                   </p>
                 )}
               </div>
+
+              {selectedPaths.length > 0 && (
+                <div className="fixed bottom-5 left-1/2 z-30 flex -translate-x-1/2 items-center gap-4 rounded-xl border border-kanso-forest/50 bg-kanso-elevated/95 px-4 py-2.5 shadow-2xl shadow-black/60 backdrop-blur">
+                  <div className="text-xs">
+                    <span className="font-medium text-kanso-ink">
+                      {selectedPaths.length} archivos
+                    </span>
+                    <span className="mx-2 text-kanso-border">·</span>
+                    <span className="font-mono font-semibold text-kanso-gold">
+                      {formatBytes(selectedBytes)}
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      clearSelection();
+                      setConfirmTrash(false);
+                    }}
+                    className="text-xs text-kanso-muted transition-colors hover:text-kanso-ink"
+                  >
+                    Deseleccionar
+                  </button>
+
+                  {confirmTrash ? (
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={isTrashing}
+                        onClick={() => void handleConfirmTrash()}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-rose-500 disabled:opacity-50"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        {isTrashing ? "Moviendo..." : "Confirmar Papelera"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmTrash(false)}
+                        className="rounded-lg border border-kanso-border px-2.5 py-1.5 text-xs text-kanso-muted hover:text-kanso-ink"
+                      >
+                        Cancelar
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmTrash(true)}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-kanso-gold px-3.5 py-1.5 text-xs font-semibold text-kanso-base transition-colors hover:bg-kanso-gold-hover"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Enviar a Papelera
+                    </button>
+                  )}
+                </div>
+              )}
             </>
           )}
         </div>

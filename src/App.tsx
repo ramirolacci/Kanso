@@ -68,8 +68,8 @@ export default function App() {
       <div className="flex min-h-0 flex-1">
         <Sidebar />
 
-        <main className="min-w-0 flex-1 overflow-y-auto bg-kanso-base p-6 lg:p-8">
-          <div className="mx-auto max-w-5xl">
+        <main className="min-w-0 flex-1 overflow-y-auto bg-kanso-base px-7 py-6">
+          <div className="w-full">
             {error && (
               <div className="mb-6 flex items-center justify-between gap-3 rounded-xl border border-rose-500/30 bg-rose-950/30 px-4 py-3 text-sm text-rose-200">
                 <span className="flex items-center gap-2.5">

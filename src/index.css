@@ -1,24 +1,28 @@
 @import "tailwindcss";
 
 @theme {
-  /* 60% Base — Matte Black (Organic) */
-  --color-kanso-base: #121814;
+  /* Typography */
+  --font-sans: "Plus Jakarta Sans Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono Variable", "Cascadia Code", Consolas, monospace;
 
-  /* 30% Surfaces & Forest Green System */
-  --color-kanso-surface: #18211c;
-  --color-kanso-elevated: #1f2b24;
-  --color-kanso-border: #28382f;
+  /* 60% Base — Matte Black (Organic) */
+  --color-kanso-base: #0f1612;
+
+  /* 30% Surfaces — Deep Forest Elevation (visible even on laptop displays) */
+  --color-kanso-surface: #15231c;
+  --color-kanso-elevated: #1c2f25;
+  --color-kanso-border: rgba(255, 255, 255, 0.07);
   --color-kanso-forest: #2a9261;
-  --color-kanso-forest-soft: #35ad74;
+  --color-kanso-forest-soft: #3ac282;
 
   /* 10% Brand Accent — Bright Gold */
   --color-kanso-gold: #f7bf31;
   --color-kanso-gold-hover: #ffce4d;
 
-  /* Typography */
+  /* Typography Ink */
   --color-kanso-ink: #f3f6f4;
-  --color-kanso-muted: #94a69b;
-  --color-kanso-subtle: #64766b;
+  --color-kanso-muted: #9aa89f;
+  --color-kanso-subtle: #66756c;
 }
 
 @layer base {
@@ -27,10 +31,20 @@
   #root {
     height: 100%;
     overflow: hidden;
-    background-color: #121814;
+    background-color: #0f1612;
     color: #f3f6f4;
-    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: var(--font-sans);
     color-scheme: dark;
+  }
+
+  button:not(:disabled),
+  a[href],
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
   }
 
   ::-webkit-scrollbar {
@@ -43,11 +57,34 @@
   }
 
   ::-webkit-scrollbar-thumb {
-    background: rgba(42, 146, 97, 0.35);
+    background: rgba(42, 146, 97, 0.45);
     border-radius: 9999px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: rgba(42, 146, 97, 0.6);
+    background: rgba(42, 146, 97, 0.78);
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-kanso-gold px-4 text-[13px] font-semibold tracking-tight text-kanso-base transition-all hover:bg-kanso-gold-hover active:scale-[0.98] disabled:opacity-45;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 1px 2px rgba(0, 0, 0, 0.35);
+  }
+
+  .btn-secondary {
+    @apply inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-white/[0.08] bg-white/[0.04] px-3 text-xs font-medium text-kanso-ink transition-colors hover:border-white/[0.15] hover:bg-white/[0.08] disabled:opacity-45;
+  }
+
+  .btn-danger {
+    @apply inline-flex h-8 items-center justify-center gap-1.5 rounded-lg bg-rose-600 px-3 text-xs font-medium text-white transition-colors hover:bg-rose-500 disabled:opacity-45;
+  }
+
+  .segmented-track {
+    @apply inline-flex items-center gap-0.5 rounded-lg bg-kanso-base p-0.5 ring-1 ring-white/[0.06];
+  }
+
+  .segmented-item {
+    @apply rounded-md px-2.5 py-1 font-mono text-[11px] font-medium transition-all;
   }
 }

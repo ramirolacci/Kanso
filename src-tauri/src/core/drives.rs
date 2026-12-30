@@ -1,6 +1,8 @@
+use std::path::PathBuf;
+
 use sysinfo::{DiskKind, Disks};
 
-use crate::models::DriveInfo;
+use crate::models::{DriveInfo, QuickFolder};
 
 pub fn compute_usage_percent(used_bytes: u64, total_bytes: u64) -> f64 {
     if total_bytes == 0 {
@@ -56,6 +58,37 @@ pub fn list_mounted_drives() -> Vec<DriveInfo> {
 
     drives.sort_by(|a, b| a.mount_point.cmp(&b.mount_point));
     drives
+}
+
+pub fn list_quick_folders() -> Vec<QuickFolder> {
+    let Some(profile) = std::env::var_os("USERPROFILE") else {
+        return Vec::new();
+    };
+    let base = PathBuf::from(profile);
+
+    let candidates = [
+        ("downloads", "Descargas", "Downloads"),
+        ("desktop", "Escritorio", "Desktop"),
+        ("documents", "Documentos", "Documents"),
+        ("pictures", "Imágenes", "Pictures"),
+        ("videos", "Videos", "Videos"),
+    ];
+
+    candidates
+        .into_iter()
+        .filter_map(|(id, label, folder)| {
+            let full = base.join(folder);
+            if full.is_dir() {
+                Some(QuickFolder {
+                    id: id.to_string(),
+                    label: label.to_string(),
+                    path: full.to_string_lossy().to_string(),
+                })
+            } else {
+                None
+            }
+        })
+        .collect()
 }
 
 #[cfg(test)]

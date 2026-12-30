@@ -9,11 +9,11 @@ use tauri::{AppHandle, Emitter, Manager, State};
 use crate::core::cleaner::{dir_total_size, scan_safe_cleanup};
 use crate::core::collect_system_health;
 use crate::core::dedup::{find_duplicates, DedupCancelFlag};
-use crate::core::drives::list_mounted_drives;
+use crate::core::drives::{list_mounted_drives, list_quick_folders};
 use crate::core::scanner::{scan_directory, ScanCancelFlag};
 use crate::error::{AppError, AppResult};
 use crate::models::{
-    CleanScanResult, DedupProgress, DedupResult, DriveInfo, ScanProgress, ScanResult,
+    CleanScanResult, DedupProgress, DedupResult, DriveInfo, QuickFolder, ScanProgress, ScanResult,
     SystemHealth, TrashBatchResult,
 };
 
@@ -47,6 +47,11 @@ pub fn quit_app(app: AppHandle) -> AppResult<()> {
 #[tauri::command]
 pub fn list_drives() -> AppResult<Vec<DriveInfo>> {
     Ok(list_mounted_drives())
+}
+
+#[tauri::command]
+pub fn list_user_folders() -> AppResult<Vec<QuickFolder>> {
+    Ok(list_quick_folders())
 }
 
 #[tauri::command]

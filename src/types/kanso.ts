@@ -20,6 +20,12 @@ export interface DriveInfo {
   isRemovable: boolean;
 }
 
+export interface QuickFolder {
+  id: string;
+  label: string;
+  path: string;
+}
+
 export type FileCategory =
   | "folder"
   | "video"

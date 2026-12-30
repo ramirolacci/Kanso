@@ -7,7 +7,7 @@ pub use cleaner::{CleanCategorySummary, CleanItem, CleanScanResult};
 pub use dedup::{
     DedupProgress, DedupResult, DuplicateFile, DuplicateGroup, TrashBatchResult,
 };
-pub use drive::DriveInfo;
+pub use drive::{DriveInfo, QuickFolder};
 pub use scan::{ScanNode, ScanProgress, ScanResult};
 use serde::Serialize;
 
