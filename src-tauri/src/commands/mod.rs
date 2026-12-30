@@ -6,14 +6,15 @@ use std::sync::Arc;
 use tauri::ipc::Channel;
 use tauri::State;
 
+use crate::core::cleaner::{dir_total_size, scan_safe_cleanup};
 use crate::core::collect_system_health;
 use crate::core::dedup::{find_duplicates, DedupCancelFlag};
 use crate::core::drives::list_mounted_drives;
 use crate::core::scanner::{scan_directory, ScanCancelFlag};
 use crate::error::{AppError, AppResult};
 use crate::models::{
-    DedupProgress, DedupResult, DriveInfo, ScanProgress, ScanResult, SystemHealth,
-    TrashBatchResult,
+    CleanScanResult, DedupProgress, DedupResult, DriveInfo, ScanProgress, ScanResult,
+    SystemHealth, TrashBatchResult,
 };
 
 #[tauri::command]
@@ -80,6 +81,14 @@ pub fn cancel_dedup(cancel_flag: State<'_, DedupCancelFlag>) -> AppResult<()> {
 }
 
 #[tauri::command]
+pub async fn scan_cleaner(path: String, min_age_days: u64) -> AppResult<CleanScanResult> {
+    let root_path = PathBuf::from(path);
+    tauri::async_runtime::spawn_blocking(move || scan_safe_cleanup(&root_path, min_age_days))
+        .await
+        .map_err(|e| AppError::InvalidPath(format!("Error interno de limpieza: {e}")))?
+}
+
+#[tauri::command]
 pub fn reveal_in_explorer(path: String) -> AppResult<()> {
     let target = PathBuf::from(&path);
     if !target.exists() {
@@ -131,7 +140,12 @@ pub async fn trash_files(paths: Vec<String>) -> AppResult<TrashBatchResult> {
 
         for path_str in paths {
             let path = PathBuf::from(&path_str);
-            let size = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
+            let size = if path.is_dir() {
+                dir_total_size(&path)
+            } else {
+                std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0)
+            };
+
             match trash::delete(&path) {
                 Ok(()) => {
                     trashed_paths.push(path_str);

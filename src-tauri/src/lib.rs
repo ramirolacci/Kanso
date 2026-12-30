@@ -19,6 +19,7 @@ pub fn run() {
             commands::cancel_scan,
             commands::start_dedup,
             commands::cancel_dedup,
+            commands::scan_cleaner,
             commands::reveal_in_explorer,
             commands::move_to_trash,
             commands::trash_files,

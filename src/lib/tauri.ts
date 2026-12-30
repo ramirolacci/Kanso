@@ -1,5 +1,6 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
 import type {
+  CleanScanResult,
   DedupProgress,
   DedupResult,
   DriveInfo,
@@ -36,6 +37,8 @@ export const tauriApi = {
   },
 
   cancelDedup: () => invoke<void>("cancel_dedup"),
+  scanCleaner: (path: string, minAgeDays: number) =>
+    invoke<CleanScanResult>("scan_cleaner", { path, minAgeDays }),
   revealInExplorer: (path: string) =>
     invoke<void>("reveal_in_explorer", { path }),
   moveToTrash: (path: string) => invoke<void>("move_to_trash", { path }),

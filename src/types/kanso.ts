@@ -98,3 +98,29 @@ export interface TrashBatchResult {
   freedBytes: number;
   failed: string[];
 }
+
+export interface CleanItem {
+  id: string;
+  category: "dev_cache" | "old_installers" | "empty_dirs" | string;
+  name: string;
+  path: string;
+  parentLabel: string;
+  size: number;
+  ageDays: number;
+  isDir: boolean;
+}
+
+export interface CleanCategorySummary {
+  id: string;
+  title: string;
+  description: string;
+  totalBytes: number;
+  itemCount: number;
+}
+
+export interface CleanScanResult {
+  categories: CleanCategorySummary[];
+  items: CleanItem[];
+  totalReclaimableBytes: number;
+  durationMs: number;
+}
