@@ -13,11 +13,12 @@
     "windows": [
       {
         "title": "Kanso",
-        "width": 1200,
-        "height": 780,
+        "width": 1240,
+        "height": 800,
         "minWidth": 960,
         "minHeight": 640,
         "resizable": true,
+        "decorations": false,
         "backgroundColor": "#09090b"
       }
     ],

@@ -1,3 +1,6 @@
+pub mod drive;
+
+pub use drive::DriveInfo;
 use serde::Serialize;
 
 #[derive(Debug, Clone, Serialize)]

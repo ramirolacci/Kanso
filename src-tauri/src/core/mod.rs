@@ -1,3 +1,5 @@
+pub mod drives;
+
 use sysinfo::System;
 
 use crate::models::SystemHealth;
