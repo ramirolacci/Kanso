@@ -27,12 +27,40 @@ interface DedupState {
   trashSelected: () => Promise<TrashBatchResult | null>;
 }
 
+const STORAGE_KEY = "kanso:dedup:last";
+
+function loadSavedDedup(): DedupResult | null {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as DedupResult) : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveDedup(result: DedupResult | null) {
+  try {
+    if (!result) {
+      localStorage.removeItem(STORAGE_KEY);
+      return;
+    }
+    // Cap persisted groups at 150 to keep localStorage lightweight
+    const compact: DedupResult = {
+      ...result,
+      groups: result.groups.slice(0, 150),
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(compact));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
 export const useDedupStore = create<DedupState>((set, get) => ({
   minSizeBytes: 1024 * 1024, // 1 MB default
   isRunning: false,
   targetPath: null,
   progress: null,
-  result: null,
+  result: loadSavedDedup(),
   selectedPaths: [],
   isTrashing: false,
   lastBatch: null,
@@ -63,6 +91,7 @@ export const useDedupStore = create<DedupState>((set, get) => ({
         set({ progress });
       });
 
+      saveDedup(result);
       set({
         isRunning: false,
         result,
@@ -158,17 +187,20 @@ export const useDedupStore = create<DedupState>((set, get) => ({
         0,
       );
 
+      const nextResult: DedupResult = {
+        ...result,
+        groups: updatedGroups,
+        totalGroups: updatedGroups.length,
+        totalDuplicateFiles,
+        totalWastedBytes,
+      };
+      saveDedup(nextResult);
+
       set({
         isTrashing: false,
         lastBatch: batch,
         selectedPaths: [],
-        result: {
-          ...result,
-          groups: updatedGroups,
-          totalGroups: updatedGroups.length,
-          totalDuplicateFiles,
-          totalWastedBytes,
-        },
+        result: nextResult,
       });
 
       return batch;

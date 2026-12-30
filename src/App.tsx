@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { listen } from "@tauri-apps/api/event";
 import { AnimatePresence, motion } from "motion/react";
 import { AlertCircle, RefreshCw } from "lucide-react";
 import { Sidebar } from "./components/Sidebar";
@@ -8,6 +9,7 @@ import { CleanerView } from "./features/cleaner/CleanerView";
 import { DuplicatesView } from "./features/duplicates/DuplicatesView";
 import { useAppStore } from "./stores/useAppStore";
 import { useScanStore } from "./stores/useScanStore";
+import type { NavSection } from "./types/kanso";
 
 export default function App() {
   const activeSection = useAppStore((s) => s.activeSection);
@@ -18,7 +20,23 @@ export default function App() {
 
   useEffect(() => {
     void loadInitialData();
-  }, [loadInitialData]);
+
+    let unlisten: (() => void) | undefined;
+    listen<string>("kanso:navigate", (event) => {
+      const target = event.payload;
+      if (target === "analyzer" || target === "duplicates" || target === "cleaner") {
+        setActiveSection(target as NavSection);
+      }
+    })
+      .then((fn) => {
+        unlisten = fn;
+      })
+      .catch(() => {});
+
+    return () => {
+      unlisten?.();
+    };
+  }, [loadInitialData, setActiveSection]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -44,13 +62,13 @@ export default function App() {
   }, [activeSection, goUp, setActiveSection]);
 
   return (
-    <div className="flex h-full flex-col overflow-hidden bg-zinc-950 text-zinc-100">
+    <div className="flex h-full flex-col overflow-hidden bg-kanso-base text-kanso-ink">
       <Titlebar />
 
       <div className="flex min-h-0 flex-1">
         <Sidebar />
 
-        <main className="min-w-0 flex-1 overflow-y-auto bg-zinc-950 p-6 lg:p-8">
+        <main className="min-w-0 flex-1 overflow-y-auto bg-kanso-base p-6 lg:p-8">
           <div className="mx-auto max-w-5xl">
             {error && (
               <div className="mb-6 flex items-center justify-between gap-3 rounded-xl border border-rose-500/30 bg-rose-950/30 px-4 py-3 text-sm text-rose-200">

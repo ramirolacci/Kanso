@@ -4,7 +4,7 @@ use std::sync::atomic::Ordering;
 use std::sync::Arc;
 
 use tauri::ipc::Channel;
-use tauri::State;
+use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::core::cleaner::{dir_total_size, scan_safe_cleanup};
 use crate::core::collect_system_health;
@@ -20,6 +20,28 @@ use crate::models::{
 #[tauri::command]
 pub fn health_check() -> AppResult<SystemHealth> {
     Ok(collect_system_health())
+}
+
+#[tauri::command]
+pub fn open_main_window(section: Option<String>, app: AppHandle) -> AppResult<()> {
+    if let Some(popover) = app.get_webview_window("tray-popover") {
+        let _ = popover.hide();
+    }
+    if let Some(main_win) = app.get_webview_window("main") {
+        let _ = main_win.unminimize();
+        let _ = main_win.show();
+        let _ = main_win.set_focus();
+    }
+    if let Some(sec) = section {
+        let _ = app.emit("kanso:navigate", sec);
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub fn quit_app(app: AppHandle) -> AppResult<()> {
+    app.exit(0);
+    Ok(())
 }
 
 #[tauri::command]

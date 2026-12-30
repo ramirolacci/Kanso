@@ -82,34 +82,34 @@ export function CleanerView() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-medium uppercase tracking-widest text-zinc-500">
+          <p className="text-xs font-medium uppercase tracking-widest text-kanso-forest-soft">
             Limpieza Inteligente
           </p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-zinc-50">
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-kanso-ink">
             Basura segura, control total
           </h1>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/20 bg-emerald-950/25 px-3 py-1.5 text-xs text-emerald-300">
+        <span className="inline-flex items-center gap-1.5 rounded-lg border border-kanso-forest/35 bg-kanso-forest/15 px-3 py-1.5 text-xs text-kanso-forest-soft">
           <ShieldCheck className="h-3.5 w-3.5" />
           Todo pasa por la Papelera · Cero archivos de Windows
         </span>
       </div>
 
       {/* Control bar */}
-      <section className="rounded-2xl border border-zinc-800/90 bg-zinc-900/50 p-5">
+      <section className="rounded-2xl border border-kanso-border bg-kanso-surface p-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-4">
             <div>
-              <p className="text-[11px] text-zinc-500">Unidad objetivo</p>
-              <p className="mt-0.5 font-mono text-sm font-medium text-zinc-100">
+              <p className="text-[11px] text-kanso-subtle">Unidad objetivo</p>
+              <p className="mt-0.5 font-mono text-sm font-medium text-kanso-ink">
                 {selectedDrive ?? "Ninguna"}
               </p>
             </div>
 
-            <div className="h-8 w-px bg-zinc-800" />
+            <div className="h-8 w-px bg-kanso-border" />
 
             <div>
-              <p className="text-[11px] text-zinc-500">Antigüedad mínima</p>
+              <p className="text-[11px] text-kanso-subtle">Antigüedad mínima</p>
               <div className="mt-1 flex items-center gap-1">
                 {AGE_PRESETS.map((preset) => (
                   <button
@@ -119,8 +119,8 @@ export function CleanerView() {
                     onClick={() => setMinAgeDays(preset.days)}
                     className={`rounded-lg px-2.5 py-1 font-mono text-xs transition-colors ${
                       minAgeDays === preset.days
-                        ? "bg-zinc-100 font-medium text-zinc-950"
-                        : "border border-zinc-800 bg-zinc-950 text-zinc-400 hover:text-zinc-100"
+                        ? "bg-kanso-forest font-medium text-white"
+                        : "border border-kanso-border bg-kanso-base text-kanso-muted hover:text-kanso-ink"
                     }`}
                   >
                     {preset.label}
@@ -134,7 +134,7 @@ export function CleanerView() {
             type="button"
             disabled={!selectedDrive || isScanning}
             onClick={() => selectedDrive && void runScan(selectedDrive)}
-            className="inline-flex items-center gap-2 rounded-xl bg-zinc-100 px-4 py-2.5 text-sm font-medium text-zinc-950 transition-colors hover:bg-white disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-xl bg-kanso-gold px-4 py-2.5 text-sm font-semibold text-kanso-base transition-colors hover:bg-kanso-gold-hover disabled:opacity-50"
           >
             {isScanning ? (
               <>

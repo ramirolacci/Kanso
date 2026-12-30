@@ -75,21 +75,21 @@ export function AnalyzerView() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-medium uppercase tracking-widest text-zinc-500">
+          <p className="text-xs font-medium uppercase tracking-widest text-kanso-forest-soft">
             Analizador de Almacenamiento
           </p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-zinc-50">
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-kanso-ink">
             {currentNode
               ? `Mapa visual — ${result?.root.name}`
               : "Panorama de tus unidades"}
           </h1>
         </div>
-        <div className="flex items-center gap-4 font-mono text-xs tabular-nums text-zinc-400">
+        <div className="flex items-center gap-4 font-mono text-xs tabular-nums text-kanso-muted">
           <span>Total: {formatBytes(totalSystemBytes)}</span>
-          <span className="text-zinc-700">|</span>
+          <span className="text-kanso-border">|</span>
           <span>Usado: {formatBytes(totalUsedBytes)}</span>
-          <span className="text-zinc-700">|</span>
-          <span className="text-zinc-200">
+          <span className="text-kanso-border">|</span>
+          <span className="text-kanso-gold">
             Libre: {formatBytes(totalFreeBytes)}
           </span>
         </div>
@@ -237,22 +237,22 @@ export function AnalyzerView() {
 
       {!isScanning && !currentNode && selectedDrive && (
         <>
-          <section className="rounded-2xl border border-zinc-800/90 bg-zinc-900/50 p-6">
+          <section className="rounded-2xl border border-kanso-border bg-kanso-surface p-6 shadow-lg shadow-black/20">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="flex items-center gap-4">
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-zinc-700/80 bg-zinc-950">
+                <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-kanso-forest/40 bg-kanso-base">
                   {selectedDrive.isRemovable ? (
-                    <Usb className="h-5 w-5 text-zinc-100" />
+                    <Usb className="h-5 w-5 text-kanso-forest-soft" />
                   ) : (
-                    <HardDrive className="h-5 w-5 text-zinc-100" />
+                    <HardDrive className="h-5 w-5 text-kanso-forest-soft" />
                   )}
                 </div>
                 <div>
                   <div className="flex items-center gap-2.5">
-                    <h2 className="text-lg font-semibold tracking-tight text-zinc-50">
+                    <h2 className="text-lg font-semibold tracking-tight text-kanso-ink">
                       {selectedDrive.name}
                     </h2>
-                    <span className="rounded-md border border-zinc-700/80 bg-zinc-950 px-2 py-0.5 font-mono text-xs text-zinc-300">
+                    <span className="rounded-md border border-kanso-border bg-kanso-base px-2 py-0.5 font-mono text-xs text-kanso-muted">
                       {selectedDrive.mountPoint}
                     </span>
                     <span
@@ -261,7 +261,7 @@ export function AnalyzerView() {
                       {getUsageAccent(selectedDrive.usagePercent).label}
                     </span>
                   </div>
-                  <p className="mt-1 font-mono text-xs text-zinc-500">
+                  <p className="mt-1 font-mono text-xs text-kanso-subtle">
                     {selectedDrive.kind} · {selectedDrive.fileSystem} ·{" "}
                     {selectedDrive.isRemovable ? "Extraíble" : "Unidad fija"}
                   </p>
@@ -271,7 +271,7 @@ export function AnalyzerView() {
               <button
                 type="button"
                 onClick={() => void startScan(selectedDrive.mountPoint)}
-                className="inline-flex items-center gap-2 rounded-xl bg-zinc-100 px-4 py-2.5 text-sm font-medium text-zinc-950 transition-colors hover:bg-white active:scale-[0.99]"
+                className="inline-flex items-center gap-2 rounded-xl bg-kanso-gold px-4 py-2.5 text-sm font-semibold text-kanso-base shadow-sm transition-colors hover:bg-kanso-gold-hover active:scale-[0.99]"
               >
                 <ScanSearch className="h-4 w-4" />
                 Escanear {selectedDrive.mountPoint.replace(/\\$/, "")}
@@ -280,7 +280,7 @@ export function AnalyzerView() {
 
             <div className="mt-6">
               <div className="flex items-baseline justify-between font-mono text-xs tabular-nums">
-                <span className="text-zinc-300">
+                <span className="text-kanso-muted">
                   {formatBytes(selectedDrive.usedBytes)} usados de{" "}
                   {formatBytes(selectedDrive.totalBytes)}
                 </span>
@@ -290,7 +290,7 @@ export function AnalyzerView() {
                   {selectedDrive.usagePercent.toFixed(1)}%
                 </span>
               </div>
-              <div className="mt-2.5 h-2.5 w-full overflow-hidden rounded-full bg-zinc-950 ring-1 ring-inset ring-zinc-800">
+              <div className="mt-2.5 h-2.5 w-full overflow-hidden rounded-full bg-kanso-base ring-1 ring-inset ring-kanso-border">
                 <div
                   className={`h-full rounded-full transition-all duration-500 ${getUsageAccent(selectedDrive.usagePercent).bar}`}
                   style={{
@@ -299,23 +299,23 @@ export function AnalyzerView() {
                 />
               </div>
               <div className="mt-3 grid grid-cols-3 gap-3">
-                <div className="rounded-xl border border-zinc-800/80 bg-zinc-950/60 p-3.5">
-                  <p className="text-[11px] text-zinc-500">Espacio ocupado</p>
-                  <p className="mt-1 font-mono text-base font-medium tabular-nums text-zinc-100">
+                <div className="rounded-xl border border-kanso-border/80 bg-kanso-base/75 p-3.5">
+                  <p className="text-[11px] text-kanso-subtle">Espacio ocupado</p>
+                  <p className="mt-1 font-mono text-base font-medium tabular-nums text-kanso-ink">
                     {formatBytes(selectedDrive.usedBytes)}
                   </p>
                 </div>
-                <div className="rounded-xl border border-zinc-800/80 bg-zinc-950/60 p-3.5">
-                  <p className="text-[11px] text-zinc-500">
+                <div className="rounded-xl border border-kanso-border/80 bg-kanso-base/75 p-3.5">
+                  <p className="text-[11px] text-kanso-subtle">
                     Espacio disponible
                   </p>
-                  <p className="mt-1 font-mono text-base font-medium tabular-nums text-zinc-100">
+                  <p className="mt-1 font-mono text-base font-medium tabular-nums text-kanso-forest-soft">
                     {formatBytes(selectedDrive.availableBytes)}
                   </p>
                 </div>
-                <div className="rounded-xl border border-zinc-800/80 bg-zinc-950/60 p-3.5">
-                  <p className="text-[11px] text-zinc-500">Capacidad total</p>
-                  <p className="mt-1 font-mono text-base font-medium tabular-nums text-zinc-100">
+                <div className="rounded-xl border border-kanso-border/80 bg-kanso-base/75 p-3.5">
+                  <p className="text-[11px] text-kanso-subtle">Capacidad total</p>
+                  <p className="mt-1 font-mono text-base font-medium tabular-nums text-kanso-ink">
                     {formatBytes(selectedDrive.totalBytes)}
                   </p>
                 </div>
@@ -325,11 +325,11 @@ export function AnalyzerView() {
 
           <section className="space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="text-xs font-medium uppercase tracking-widest text-zinc-500">
+              <h3 className="text-xs font-medium uppercase tracking-widest text-kanso-subtle">
                 Todas las unidades detectadas
               </h3>
-              <span className="flex items-center gap-1.5 text-[11px] text-zinc-500">
-                <ShieldCheck className="h-3.5 w-3.5 text-emerald-400/80" />
+              <span className="flex items-center gap-1.5 text-[11px] text-kanso-muted">
+                <ShieldCheck className="h-3.5 w-3.5 text-kanso-forest-soft" />
                 Escáner paralelo listo (`jwalk` + `rayon`)
               </span>
             </div>
@@ -347,23 +347,23 @@ export function AnalyzerView() {
                     onClick={() => setSelectedDrive(drive.mountPoint)}
                     className={`group rounded-2xl border p-4 text-left transition-all ${
                       isSelected
-                        ? "border-zinc-600 bg-zinc-900/80"
-                        : "border-zinc-800/80 bg-zinc-900/30 hover:border-zinc-700 hover:bg-zinc-900/60"
+                        ? "border-kanso-forest/60 bg-kanso-elevated"
+                        : "border-kanso-border bg-kanso-surface/70 hover:border-kanso-forest/40 hover:bg-kanso-elevated/70"
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <p className="text-sm font-medium text-zinc-100">
+                        <p className="text-sm font-medium text-kanso-ink">
                           {drive.name}
                         </p>
-                        <p className="mt-0.5 font-mono text-[11px] text-zinc-500">
+                        <p className="mt-0.5 font-mono text-[11px] text-kanso-subtle">
                           {drive.mountPoint} · {drive.kind} · {drive.fileSystem}
                         </p>
                       </div>
-                      <ArrowUpRight className="h-4 w-4 text-zinc-600 transition-colors group-hover:text-zinc-300" />
+                      <ArrowUpRight className="h-4 w-4 text-kanso-subtle transition-colors group-hover:text-kanso-gold" />
                     </div>
 
-                    <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-zinc-950">
+                    <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-kanso-base">
                       <div
                         className={`h-full rounded-full ${accent.bar}`}
                         style={{
@@ -372,9 +372,9 @@ export function AnalyzerView() {
                       />
                     </div>
 
-                    <div className="mt-2 flex items-center justify-between font-mono text-[11px] tabular-nums text-zinc-400">
+                    <div className="mt-2 flex items-center justify-between font-mono text-[11px] tabular-nums text-kanso-muted">
                       <span>{formatBytes(drive.usedBytes)}</span>
-                      <span className="text-zinc-500">
+                      <span className="text-kanso-subtle">
                         {formatBytes(drive.availableBytes)} libres
                       </span>
                     </div>

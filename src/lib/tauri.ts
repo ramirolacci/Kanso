@@ -12,6 +12,9 @@ import type {
 
 export const tauriApi = {
   healthCheck: () => invoke<SystemHealth>("health_check"),
+  openMainWindow: (section?: string) =>
+    invoke<void>("open_main_window", { section: section ?? null }),
+  quitApp: () => invoke<void>("quit_app"),
   listDrives: () => invoke<DriveInfo[]>("list_drives"),
 
   startScan: (path: string, onProgress: (progress: ScanProgress) => void) => {

@@ -20,11 +20,34 @@ interface CleanerState {
   trashSelected: () => Promise<TrashBatchResult | null>;
 }
 
+const STORAGE_KEY = "kanso:cleaner:last";
+
+function loadSavedCleaner(): CleanScanResult | null {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as CleanScanResult) : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveCleaner(result: CleanScanResult | null) {
+  try {
+    if (!result) {
+      localStorage.removeItem(STORAGE_KEY);
+      return;
+    }
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(result));
+  } catch {
+    // Ignore quota errors
+  }
+}
+
 export const useCleanerStore = create<CleanerState>((set, get) => ({
   minAgeDays: 30,
   activeCategory: "all",
   isScanning: false,
-  result: null,
+  result: loadSavedCleaner(),
   selectedPaths: [],
   isTrashing: false,
   lastBatch: null,
@@ -45,6 +68,7 @@ export const useCleanerStore = create<CleanerState>((set, get) => ({
 
     try {
       const result = await tauriApi.scanCleaner(path, minAgeDays);
+      saveCleaner(result);
       set({
         isScanning: false,
         result,
@@ -97,16 +121,19 @@ export const useCleanerStore = create<CleanerState>((set, get) => ({
         0,
       );
 
+      const nextResult: CleanScanResult = {
+        ...result,
+        items: remainingItems,
+        categories: updatedCategories,
+        totalReclaimableBytes,
+      };
+      saveCleaner(nextResult);
+
       set({
         isTrashing: false,
         lastBatch: batch,
         selectedPaths: [],
-        result: {
-          ...result,
-          items: remainingItems,
-          categories: updatedCategories,
-          totalReclaimableBytes,
-        },
+        result: nextResult,
       });
 
       return batch;

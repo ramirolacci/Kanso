@@ -43,22 +43,22 @@ export function getUsageAccent(percent: number): {
     return {
       bar: "bg-rose-500",
       text: "text-rose-400",
-      badge: "border-rose-500/25 bg-rose-500/10 text-rose-300",
+      badge: "border-rose-500/30 bg-rose-500/12 text-rose-300",
       label: "Crítico",
     };
   }
   if (percent >= 75) {
     return {
-      bar: "bg-amber-400",
-      text: "text-amber-300",
-      badge: "border-amber-500/25 bg-amber-500/10 text-amber-300",
+      bar: "bg-kanso-gold",
+      text: "text-kanso-gold",
+      badge: "border-kanso-gold/30 bg-kanso-gold/12 text-kanso-gold",
       label: "Alto",
     };
   }
   return {
-    bar: "bg-zinc-100",
-    text: "text-zinc-200",
-    badge: "border-emerald-500/25 bg-emerald-500/10 text-emerald-300",
+    bar: "bg-kanso-forest",
+    text: "text-kanso-forest-soft",
+    badge: "border-kanso-forest/35 bg-kanso-forest/15 text-kanso-forest-soft",
     label: "Saludable",
   };
 }
