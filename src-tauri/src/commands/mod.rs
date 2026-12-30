@@ -7,10 +7,14 @@ use tauri::ipc::Channel;
 use tauri::State;
 
 use crate::core::collect_system_health;
+use crate::core::dedup::{find_duplicates, DedupCancelFlag};
 use crate::core::drives::list_mounted_drives;
 use crate::core::scanner::{scan_directory, ScanCancelFlag};
 use crate::error::{AppError, AppResult};
-use crate::models::{DriveInfo, ScanProgress, ScanResult, SystemHealth};
+use crate::models::{
+    DedupProgress, DedupResult, DriveInfo, ScanProgress, ScanResult, SystemHealth,
+    TrashBatchResult,
+};
 
 #[tauri::command]
 pub fn health_check() -> AppResult<SystemHealth> {
@@ -44,6 +48,33 @@ pub async fn start_scan(
 
 #[tauri::command]
 pub fn cancel_scan(cancel_flag: State<'_, ScanCancelFlag>) -> AppResult<()> {
+    cancel_flag.0.store(true, Ordering::SeqCst);
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn start_dedup(
+    path: String,
+    min_size_bytes: u64,
+    on_progress: Channel<DedupProgress>,
+    cancel_flag: State<'_, DedupCancelFlag>,
+) -> AppResult<DedupResult> {
+    let flag = Arc::clone(&cancel_flag.0);
+    flag.store(false, Ordering::SeqCst);
+
+    let root_path = PathBuf::from(path);
+
+    tauri::async_runtime::spawn_blocking(move || {
+        find_duplicates(&root_path, min_size_bytes, flag, |progress| {
+            let _ = on_progress.send(progress);
+        })
+    })
+    .await
+    .map_err(|e| AppError::InvalidPath(format!("Error interno de deduplicación: {e}")))?
+}
+
+#[tauri::command]
+pub fn cancel_dedup(cancel_flag: State<'_, DedupCancelFlag>) -> AppResult<()> {
     cancel_flag.0.store(true, Ordering::SeqCst);
     Ok(())
 }
@@ -89,4 +120,35 @@ pub fn move_to_trash(path: String) -> AppResult<()> {
     })?;
 
     Ok(())
+}
+
+#[tauri::command]
+pub async fn trash_files(paths: Vec<String>) -> AppResult<TrashBatchResult> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut trashed_paths = Vec::new();
+        let mut freed_bytes: u64 = 0;
+        let mut failed = Vec::new();
+
+        for path_str in paths {
+            let path = PathBuf::from(&path_str);
+            let size = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
+            match trash::delete(&path) {
+                Ok(()) => {
+                    trashed_paths.push(path_str);
+                    freed_bytes = freed_bytes.saturating_add(size);
+                }
+                Err(e) => {
+                    failed.push(format!("{path_str}: {e}"));
+                }
+            }
+        }
+
+        Ok(TrashBatchResult {
+            trashed_paths,
+            freed_bytes,
+            failed,
+        })
+    })
+    .await
+    .map_err(|e| AppError::InvalidPath(format!("Error al mover archivos: {e}")))?
 }

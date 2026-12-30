@@ -24,6 +24,15 @@ export function formatDuration(ms: number): string {
   return `${(ms / 1000).toFixed(2)} s`;
 }
 
+export function formatDate(ms: number): string {
+  if (!ms) return "—";
+  return new Intl.DateTimeFormat("es-AR", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  }).format(new Date(ms));
+}
+
 export function getUsageAccent(percent: number): {
   bar: string;
   text: string;

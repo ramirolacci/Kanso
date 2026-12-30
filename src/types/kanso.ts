@@ -58,3 +58,43 @@ export interface ScanResult {
   skippedEntries: number;
   durationMs: number;
 }
+
+export interface DuplicateFile {
+  path: string;
+  name: string;
+  parentDir: string;
+  size: number;
+  modifiedMs: number;
+}
+
+export interface DuplicateGroup {
+  hash: string;
+  size: number;
+  wastedBytes: number;
+  files: DuplicateFile[];
+}
+
+export interface DedupProgress {
+  stage: "scanning" | "partial_hash" | "full_hash" | "done" | string;
+  stageLabel: string;
+  processed: number;
+  total: number;
+  currentPath: string;
+  elapsedMs: number;
+}
+
+export interface DedupResult {
+  groups: DuplicateGroup[];
+  totalGroups: number;
+  totalDuplicateFiles: number;
+  totalWastedBytes: number;
+  scannedFiles: number;
+  skippedEntries: number;
+  durationMs: number;
+}
+
+export interface TrashBatchResult {
+  trashedPaths: string[];
+  freedBytes: number;
+  failed: string[];
+}

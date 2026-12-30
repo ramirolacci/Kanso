@@ -1,3 +1,4 @@
+pub mod dedup;
 pub mod drives;
 pub mod scanner;
 
