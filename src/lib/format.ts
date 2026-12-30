@@ -15,6 +15,15 @@ export function formatBytes(bytes: number, decimals = 1): string {
   return `${value.toFixed(i === 0 ? 0 : dm)} ${unit}`;
 }
 
+export function formatNumber(value: number): string {
+  return new Intl.NumberFormat("es-AR").format(value);
+}
+
+export function formatDuration(ms: number): string {
+  if (ms < 1000) return `${ms} ms`;
+  return `${(ms / 1000).toFixed(2)} s`;
+}
+
 export function getUsageAccent(percent: number): {
   bar: string;
   text: string;
@@ -43,4 +52,78 @@ export function getUsageAccent(percent: number): {
     badge: "border-emerald-500/25 bg-emerald-500/10 text-emerald-300",
     label: "Saludable",
   };
+}
+
+export interface CategoryStyle {
+  label: string;
+  tileBg: string;
+  tileBorder: string;
+  dot: string;
+}
+
+const CATEGORY_STYLES: Record<string, CategoryStyle> = {
+  folder: {
+    label: "Carpeta",
+    tileBg: "bg-indigo-500/18 hover:bg-indigo-500/30",
+    tileBorder: "border-indigo-400/25",
+    dot: "bg-indigo-400",
+  },
+  video: {
+    label: "Video",
+    tileBg: "bg-violet-500/20 hover:bg-violet-500/32",
+    tileBorder: "border-violet-400/25",
+    dot: "bg-violet-400",
+  },
+  image: {
+    label: "Imagen",
+    tileBg: "bg-emerald-500/18 hover:bg-emerald-500/30",
+    tileBorder: "border-emerald-400/25",
+    dot: "bg-emerald-400",
+  },
+  audio: {
+    label: "Audio",
+    tileBg: "bg-pink-500/18 hover:bg-pink-500/30",
+    tileBorder: "border-pink-400/25",
+    dot: "bg-pink-400",
+  },
+  archive: {
+    label: "Archivo comprimido",
+    tileBg: "bg-amber-500/18 hover:bg-amber-500/30",
+    tileBorder: "border-amber-400/25",
+    dot: "bg-amber-400",
+  },
+  code: {
+    label: "Código",
+    tileBg: "bg-cyan-500/18 hover:bg-cyan-500/30",
+    tileBorder: "border-cyan-400/25",
+    dot: "bg-cyan-400",
+  },
+  document: {
+    label: "Documento",
+    tileBg: "bg-sky-500/18 hover:bg-sky-500/30",
+    tileBorder: "border-sky-400/25",
+    dot: "bg-sky-400",
+  },
+  executable: {
+    label: "Ejecutable",
+    tileBg: "bg-rose-500/18 hover:bg-rose-500/30",
+    tileBorder: "border-rose-400/25",
+    dot: "bg-rose-400",
+  },
+  grouped: {
+    label: "Agrupados",
+    tileBg: "bg-zinc-700/25 hover:bg-zinc-700/40",
+    tileBorder: "border-zinc-600/30",
+    dot: "bg-zinc-500",
+  },
+  other: {
+    label: "Otros",
+    tileBg: "bg-zinc-800/60 hover:bg-zinc-700/60",
+    tileBorder: "border-zinc-700/60",
+    dot: "bg-zinc-400",
+  },
+};
+
+export function getCategoryStyle(category: string): CategoryStyle {
+  return CATEGORY_STYLES[category] ?? CATEGORY_STYLES.other!;
 }

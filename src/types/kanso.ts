@@ -19,3 +19,42 @@ export interface DriveInfo {
   usagePercent: number;
   isRemovable: boolean;
 }
+
+export type FileCategory =
+  | "folder"
+  | "video"
+  | "image"
+  | "audio"
+  | "archive"
+  | "code"
+  | "document"
+  | "executable"
+  | "grouped"
+  | "other";
+
+export interface ScanNode {
+  name: string;
+  path: string;
+  size: number;
+  isDir: boolean;
+  fileCount: number;
+  category: FileCategory | string;
+  children: ScanNode[];
+}
+
+export interface ScanProgress {
+  scannedFiles: number;
+  scannedDirs: number;
+  totalBytes: number;
+  currentPath: string;
+  elapsedMs: number;
+}
+
+export interface ScanResult {
+  root: ScanNode;
+  totalFiles: number;
+  totalDirs: number;
+  totalBytes: number;
+  skippedEntries: number;
+  durationMs: number;
+}

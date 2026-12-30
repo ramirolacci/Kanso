@@ -1,6 +1,8 @@
 pub mod drive;
+pub mod scan;
 
 pub use drive::DriveInfo;
+pub use scan::{ScanNode, ScanProgress, ScanResult};
 use serde::Serialize;
 
 #[derive(Debug, Clone, Serialize)]

@@ -1,4 +1,5 @@
 pub mod drives;
+pub mod scanner;
 
 use sysinfo::System;
 

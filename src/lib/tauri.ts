@@ -1,7 +1,23 @@
-import { invoke } from "@tauri-apps/api/core";
-import type { DriveInfo, SystemHealth } from "../types/kanso";
+import { Channel, invoke } from "@tauri-apps/api/core";
+import type {
+  DriveInfo,
+  ScanProgress,
+  ScanResult,
+  SystemHealth,
+} from "../types/kanso";
 
 export const tauriApi = {
   healthCheck: () => invoke<SystemHealth>("health_check"),
   listDrives: () => invoke<DriveInfo[]>("list_drives"),
+
+  startScan: (path: string, onProgress: (progress: ScanProgress) => void) => {
+    const channel = new Channel<ScanProgress>();
+    channel.onmessage = onProgress;
+    return invoke<ScanResult>("start_scan", { path, onProgress: channel });
+  },
+
+  cancelScan: () => invoke<void>("cancel_scan"),
+  revealInExplorer: (path: string) =>
+    invoke<void>("reveal_in_explorer", { path }),
+  moveToTrash: (path: string) => invoke<void>("move_to_trash", { path }),
 };
