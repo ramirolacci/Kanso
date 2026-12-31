@@ -8,6 +8,7 @@ import {
   FolderOpen,
   Trash2,
 } from "lucide-react";
+import { ConfirmTrashModal } from "../../components/ConfirmTrashModal";
 import { formatBytes, formatNumber, getCategoryStyle } from "../../lib/format";
 import { tauriApi } from "../../lib/tauri";
 import type { ScanNode } from "../../types/kanso";
@@ -24,8 +25,8 @@ export function InspectorTable({
   onTrashed,
 }: InspectorTableProps) {
   const [copiedPath, setCopiedPath] = useState<string | null>(null);
-  const [confirmPath, setConfirmPath] = useState<string | null>(null);
-  const [trashingPath, setTrashingPath] = useState<string | null>(null);
+  const [confirmNode, setConfirmNode] = useState<ScanNode | null>(null);
+  const [isTrashing, setIsTrashing] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const handleCopy = async (path: string) => {
@@ -47,17 +48,19 @@ export function InspectorTable({
     }
   };
 
-  const handleTrash = async (path: string) => {
+  const handleTrash = async () => {
+    if (!confirmNode) return;
     setActionError(null);
-    setTrashingPath(path);
+    setIsTrashing(true);
     try {
-      await tauriApi.moveToTrash(path);
-      setConfirmPath(null);
-      onTrashed(path);
+      await tauriApi.moveToTrash(confirmNode.path);
+      const removedPath = confirmNode.path;
+      setConfirmNode(null);
+      onTrashed(removedPath);
     } catch (err: unknown) {
       setActionError(err instanceof Error ? err.message : String(err));
     } finally {
-      setTrashingPath(null);
+      setIsTrashing(false);
     }
   };
 
@@ -79,8 +82,6 @@ export function InspectorTable({
               currentNode.size > 0 ? (item.size / currentNode.size) * 100 : 0;
             const style = getCategoryStyle(item.category);
             const isGrouped = item.category === "grouped";
-            const isConfirming = confirmPath === item.path;
-            const isTrashing = trashingPath === item.path;
 
             return (
               <div
@@ -130,63 +131,54 @@ export function InspectorTable({
                 </div>
 
                 <div className="flex w-28 items-center justify-end gap-1">
-                  {!isGrouped &&
-                    (isConfirming ? (
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          disabled={isTrashing}
-                          onClick={() => void handleTrash(item.path)}
-                          className="rounded-md bg-rose-600 px-2 py-1 text-[11px] font-medium text-white hover:bg-rose-500 disabled:opacity-50"
-                        >
-                          {isTrashing ? "..." : "Papelera"}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmPath(null)}
-                          className="rounded-md border border-kanso-border px-1.5 py-1 text-[11px] text-kanso-muted hover:text-kanso-ink"
-                        >
-                          No
-                        </button>
-                      </div>
-                    ) : (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => void handleReveal(item.path)}
-                          title="Mostrar en el Explorador"
-                          className="rounded-lg p-1.5 text-kanso-subtle opacity-75 transition-colors hover:bg-kanso-elevated hover:text-kanso-gold group-hover:opacity-100"
-                        >
-                          <FolderOpen className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void handleCopy(item.path)}
-                          title="Copiar ruta"
-                          className="rounded-lg p-1.5 text-kanso-subtle opacity-75 transition-colors hover:bg-kanso-elevated hover:text-kanso-gold group-hover:opacity-100"
-                        >
-                          {copiedPath === item.path ? (
-                            <Check className="h-3.5 w-3.5 text-kanso-forest-soft" />
-                          ) : (
-                            <Copy className="h-3.5 w-3.5" />
-                          )}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmPath(item.path)}
-                          title="Enviar a la Papelera"
-                          className="rounded-lg p-1.5 text-kanso-subtle opacity-75 transition-colors hover:bg-rose-950/60 hover:text-rose-400 group-hover:opacity-100"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </>
-                    ))}
+                  {!isGrouped && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => void handleReveal(item.path)}
+                        title="Mostrar en el Explorador"
+                        className="rounded-lg p-1.5 text-kanso-subtle opacity-75 transition-colors hover:bg-kanso-elevated hover:text-kanso-gold group-hover:opacity-100"
+                      >
+                        <FolderOpen className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleCopy(item.path)}
+                        title="Copiar ruta"
+                        className="rounded-lg p-1.5 text-kanso-subtle opacity-75 transition-colors hover:bg-kanso-elevated hover:text-kanso-gold group-hover:opacity-100"
+                      >
+                        {copiedPath === item.path ? (
+                          <Check className="h-3.5 w-3.5 text-kanso-forest-soft" />
+                        ) : (
+                          <Copy className="h-3.5 w-3.5" />
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmNode(item)}
+                        title="Enviar a la Papelera"
+                        className="rounded-lg p-1.5 text-kanso-subtle opacity-75 transition-colors hover:bg-rose-950/60 hover:text-rose-400 group-hover:opacity-100"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
             );
           })}
         </div>
       </div>
+
+      <ConfirmTrashModal
+        open={confirmNode !== null}
+        itemCount={1}
+        totalBytes={confirmNode?.size ?? 0}
+        itemName={confirmNode?.name}
+        isLoading={isTrashing}
+        onCancel={() => setConfirmNode(null)}
+        onConfirm={() => void handleTrash()}
+      />
     </div>
   );
 }

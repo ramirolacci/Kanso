@@ -7,12 +7,18 @@ import type {
   TrashBatchResult,
 } from "../types/kanso";
 
+function driveRootKey(path: string): string {
+  const trimmed = path.trim();
+  const match = /^[a-zA-Z]:/.exec(trimmed);
+  return match ? `${match[0].toUpperCase()}\\` : trimmed.toUpperCase();
+}
+
 interface DedupState {
   minSizeBytes: number;
   isRunning: boolean;
   targetPath: string | null;
   progress: DedupProgress | null;
-  result: DedupResult | null;
+  resultsByDrive: Record<string, DedupResult>;
   selectedPaths: string[];
   isTrashing: boolean;
   lastBatch: TrashBatchResult | null;
@@ -21,38 +27,10 @@ interface DedupState {
   startDedup: (path: string) => Promise<void>;
   cancelDedup: () => Promise<void>;
   togglePath: (path: string) => void;
-  selectKeepOldest: () => void;
-  selectKeepNewest: () => void;
+  selectKeepOldest: (drivePath: string) => void;
+  selectKeepNewest: (drivePath: string) => void;
   clearSelection: () => void;
-  trashSelected: () => Promise<TrashBatchResult | null>;
-}
-
-const STORAGE_KEY = "kanso:dedup:last";
-
-function loadSavedDedup(): DedupResult | null {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as DedupResult) : null;
-  } catch {
-    return null;
-  }
-}
-
-function saveDedup(result: DedupResult | null) {
-  try {
-    if (!result) {
-      localStorage.removeItem(STORAGE_KEY);
-      return;
-    }
-    // Cap persisted groups at 150 to keep localStorage lightweight
-    const compact: DedupResult = {
-      ...result,
-      groups: result.groups.slice(0, 150),
-    };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(compact));
-  } catch {
-    // Ignore storage quota errors
-  }
+  trashSelected: (drivePath: string) => Promise<TrashBatchResult | null>;
 }
 
 export const useDedupStore = create<DedupState>((set, get) => ({
@@ -60,7 +38,7 @@ export const useDedupStore = create<DedupState>((set, get) => ({
   isRunning: false,
   targetPath: null,
   progress: null,
-  result: loadSavedDedup(),
+  resultsByDrive: {},
   selectedPaths: [],
   isTrashing: false,
   lastBatch: null,
@@ -70,6 +48,7 @@ export const useDedupStore = create<DedupState>((set, get) => ({
 
   startDedup: async (path) => {
     const { minSizeBytes } = get();
+    const key = driveRootKey(path);
     set({
       isRunning: true,
       targetPath: path,
@@ -91,10 +70,10 @@ export const useDedupStore = create<DedupState>((set, get) => ({
         set({ progress });
       });
 
-      saveDedup(result);
+      const nextMap = { ...get().resultsByDrive, [key]: result };
       set({
         isRunning: false,
-        result,
+        resultsByDrive: nextMap,
         selectedPaths: [],
       });
     } catch (err: unknown) {
@@ -125,10 +104,9 @@ export const useDedupStore = create<DedupState>((set, get) => ({
     });
   },
 
-  selectKeepOldest: () => {
-    const { result } = get();
+  selectKeepOldest: (drivePath) => {
+    const result = get().resultsByDrive[driveRootKey(drivePath)];
     if (!result) return;
-    // Files are already sorted by modifiedMs ascending (oldest first)
     const next: string[] = [];
     for (const group of result.groups) {
       for (let i = 1; i < group.files.length; i++) {
@@ -139,10 +117,9 @@ export const useDedupStore = create<DedupState>((set, get) => ({
     set({ selectedPaths: next });
   },
 
-  selectKeepNewest: () => {
-    const { result } = get();
+  selectKeepNewest: (drivePath) => {
+    const result = get().resultsByDrive[driveRootKey(drivePath)];
     if (!result) return;
-    // Files are sorted oldest first -> keep last index
     const next: string[] = [];
     for (const group of result.groups) {
       for (let i = 0; i < group.files.length - 1; i++) {
@@ -155,8 +132,10 @@ export const useDedupStore = create<DedupState>((set, get) => ({
 
   clearSelection: () => set({ selectedPaths: [] }),
 
-  trashSelected: async () => {
-    const { selectedPaths, result } = get();
+  trashSelected: async (drivePath) => {
+    const { selectedPaths, resultsByDrive } = get();
+    const key = driveRootKey(drivePath);
+    const result = resultsByDrive[key];
     if (selectedPaths.length === 0 || !result) return null;
 
     set({ isTrashing: true, error: null });
@@ -194,13 +173,13 @@ export const useDedupStore = create<DedupState>((set, get) => ({
         totalDuplicateFiles,
         totalWastedBytes,
       };
-      saveDedup(nextResult);
+      const nextMap = { ...resultsByDrive, [key]: nextResult };
 
       set({
         isTrashing: false,
         lastBatch: batch,
         selectedPaths: [],
-        result: nextResult,
+        resultsByDrive: nextMap,
       });
 
       return batch;

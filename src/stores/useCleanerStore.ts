@@ -2,11 +2,16 @@ import { create } from "zustand";
 import { tauriApi } from "../lib/tauri";
 import type { CleanScanResult, TrashBatchResult } from "../types/kanso";
 
+function normalizeDriveKey(path: string): string {
+  return path.trim().toUpperCase();
+}
+
 interface CleanerState {
   minAgeDays: number;
   activeCategory: string;
   isScanning: boolean;
-  result: CleanScanResult | null;
+  scanningDrive: string | null;
+  resultsByDrive: Record<string, CleanScanResult>;
   selectedPaths: string[];
   isTrashing: boolean;
   lastBatch: TrashBatchResult | null;
@@ -17,37 +22,15 @@ interface CleanerState {
   togglePath: (path: string) => void;
   selectPaths: (paths: string[]) => void;
   clearSelection: () => void;
-  trashSelected: () => Promise<TrashBatchResult | null>;
-}
-
-const STORAGE_KEY = "kanso:cleaner:last";
-
-function loadSavedCleaner(): CleanScanResult | null {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as CleanScanResult) : null;
-  } catch {
-    return null;
-  }
-}
-
-function saveCleaner(result: CleanScanResult | null) {
-  try {
-    if (!result) {
-      localStorage.removeItem(STORAGE_KEY);
-      return;
-    }
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(result));
-  } catch {
-    // Ignore quota errors
-  }
+  trashSelected: (drivePath: string) => Promise<TrashBatchResult | null>;
 }
 
 export const useCleanerStore = create<CleanerState>((set, get) => ({
   minAgeDays: 30,
   activeCategory: "all",
   isScanning: false,
-  result: loadSavedCleaner(),
+  scanningDrive: null,
+  resultsByDrive: {},
   selectedPaths: [],
   isTrashing: false,
   lastBatch: null,
@@ -58,8 +41,10 @@ export const useCleanerStore = create<CleanerState>((set, get) => ({
 
   runScan: async (path) => {
     const { minAgeDays } = get();
+    const key = normalizeDriveKey(path);
     set({
       isScanning: true,
+      scanningDrive: key,
       selectedPaths: [],
       lastBatch: null,
       error: null,
@@ -68,14 +53,16 @@ export const useCleanerStore = create<CleanerState>((set, get) => ({
 
     try {
       const result = await tauriApi.scanCleaner(path, minAgeDays);
-      saveCleaner(result);
+      const nextMap = { ...get().resultsByDrive, [key]: result };
       set({
         isScanning: false,
-        result,
+        scanningDrive: null,
+        resultsByDrive: nextMap,
       });
     } catch (err: unknown) {
       set({
         isScanning: false,
+        scanningDrive: null,
         error: err instanceof Error ? err.message : String(err),
       });
     }
@@ -94,8 +81,10 @@ export const useCleanerStore = create<CleanerState>((set, get) => ({
   selectPaths: (paths) => set({ selectedPaths: paths }),
   clearSelection: () => set({ selectedPaths: [] }),
 
-  trashSelected: async () => {
-    const { selectedPaths, result } = get();
+  trashSelected: async (drivePath) => {
+    const { selectedPaths, resultsByDrive } = get();
+    const key = normalizeDriveKey(drivePath);
+    const result = resultsByDrive[key];
     if (selectedPaths.length === 0 || !result) return null;
 
     set({ isTrashing: true, error: null });
@@ -127,13 +116,13 @@ export const useCleanerStore = create<CleanerState>((set, get) => ({
         categories: updatedCategories,
         totalReclaimableBytes,
       };
-      saveCleaner(nextResult);
+      const nextMap = { ...resultsByDrive, [key]: nextResult };
 
       set({
         isTrashing: false,
         lastBatch: batch,
         selectedPaths: [],
-        result: nextResult,
+        resultsByDrive: nextMap,
       });
 
       return batch;

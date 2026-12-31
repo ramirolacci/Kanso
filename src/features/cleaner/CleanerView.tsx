@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
   Check,
@@ -9,6 +9,7 @@ import {
   PackageOpen,
   Trash2,
 } from "lucide-react";
+import { ConfirmTrashModal } from "../../components/ConfirmTrashModal";
 import { LoadingStage } from "../../components/LoadingStage";
 import {
   formatBytes,
@@ -41,7 +42,7 @@ export function CleanerView() {
   const activeCategory = useCleanerStore((s) => s.activeCategory);
   const setActiveCategory = useCleanerStore((s) => s.setActiveCategory);
   const isScanning = useCleanerStore((s) => s.isScanning);
-  const result = useCleanerStore((s) => s.result);
+  const resultsByDrive = useCleanerStore((s) => s.resultsByDrive);
   const selectedPaths = useCleanerStore((s) => s.selectedPaths);
   const isTrashing = useCleanerStore((s) => s.isTrashing);
   const lastBatch = useCleanerStore((s) => s.lastBatch);
@@ -52,7 +53,16 @@ export function CleanerView() {
   const clearSelection = useCleanerStore((s) => s.clearSelection);
   const trashSelected = useCleanerStore((s) => s.trashSelected);
 
+  const driveKey = selectedDrive?.trim().toUpperCase() ?? "";
+  const result = driveKey ? (resultsByDrive[driveKey] ?? null) : null;
+
   const [confirmTrash, setConfirmTrash] = useState(false);
+
+  useEffect(() => {
+    clearSelection();
+    setActiveCategory("all");
+    setConfirmTrash(false);
+  }, [driveKey, clearSelection, setActiveCategory]);
 
   const selectedSet = useMemo(() => new Set(selectedPaths), [selectedPaths]);
 
@@ -83,7 +93,8 @@ export function CleanerView() {
   };
 
   const handleConfirmTrash = async () => {
-    const batch = await trashSelected();
+    if (!selectedDrive) return;
+    const batch = await trashSelected(selectedDrive);
     setConfirmTrash(false);
     if (batch && batch.trashedPaths.length > 0) {
       void refreshDrives();
@@ -193,19 +204,16 @@ export function CleanerView() {
               {
                 icon: PackageOpen,
                 title: "Cachés de desarrollo",
-                tag: "Verificados por manifest",
-                desc: "node_modules, .next y dist junto a package.json; target junto a Cargo.toml; .venv y __pycache__.",
+                desc: "Carpetas node_modules, .next, dist, target, .venv y __pycache__ que se pueden regenerar.",
               },
               {
                 icon: Trash2,
-                title: "Instaladores en Descargas",
-                tag: "Archivos ≥ 5 MB",
-                desc: "Instaladores .exe, .msi, .iso y comprimidos .zip/.rar/.7z que quedaron olvidados.",
+                title: "Instaladores olvidados",
+                desc: "Archivos .exe, .msi, .iso y comprimidos pesados (.zip, .rar, .7z) que quedaron olvidados.",
               },
               {
                 icon: FolderX,
                 title: "Carpetas vacías",
-                tag: "Sin contenido",
                 desc: "Directorios residuales de programas o proyectos viejos sin archivos internos.",
               },
             ].map((cat) => {
@@ -215,12 +223,7 @@ export function CleanerView() {
                   key={cat.title}
                   className="rounded-xl border border-kanso-border bg-kanso-surface/65 p-4"
                 >
-                  <div className="flex items-center justify-between">
-                    <Icon className="h-4 w-4 text-kanso-forest-soft" />
-                    <span className="font-mono text-[10px] text-kanso-gold">
-                      {cat.tag}
-                    </span>
-                  </div>
+                  <Icon className="h-4 w-4 text-kanso-forest-soft" />
                   <p className="mt-3 text-sm font-medium text-kanso-ink">
                     {cat.title}
                   </p>
@@ -230,6 +233,18 @@ export function CleanerView() {
                 </div>
               );
             })}
+          </div>
+
+          <div className="flex flex-col items-center justify-center px-6 py-20 text-center">
+            <Eraser className="h-5 w-5 text-kanso-subtle/60" />
+            <p className="mt-3 text-xs font-medium text-kanso-muted">
+              Todavía no se ejecutó ningún análisis en {selectedDrive ?? "esta unidad"}
+            </p>
+            <p className="mt-1 max-w-md text-[11px] text-kanso-subtle">
+              Presioná <span className="text-kanso-ink">Analizar</span> para
+              listar los elementos disponibles y decidir cuáles enviar a la
+              Papelera.
+            </p>
           </div>
         </section>
       )}
@@ -436,37 +451,25 @@ export function CleanerView() {
             Deseleccionar
           </button>
 
-          {confirmTrash ? (
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                disabled={isTrashing}
-                onClick={() => void handleConfirmTrash()}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-rose-500 disabled:opacity-50"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-                {isTrashing ? "Moviendo..." : "Confirmar Papelera"}
-              </button>
-              <button
-                type="button"
-                onClick={() => setConfirmTrash(false)}
-                className="rounded-lg border border-kanso-border px-2.5 py-1.5 text-xs text-kanso-muted hover:text-kanso-ink"
-              >
-                Cancelar
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setConfirmTrash(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-kanso-gold px-3.5 py-1.5 text-xs font-semibold text-kanso-base transition-colors hover:bg-kanso-gold-hover"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-              Enviar a Papelera
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => setConfirmTrash(true)}
+            className="btn-primary h-8 px-3.5 text-xs"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            Enviar a Papelera
+          </button>
         </div>
       )}
+
+      <ConfirmTrashModal
+        open={confirmTrash}
+        itemCount={selectedPaths.length}
+        totalBytes={selectedBytes}
+        isLoading={isTrashing}
+        onCancel={() => setConfirmTrash(false)}
+        onConfirm={() => void handleConfirmTrash()}
+      />
     </div>
   );
 }

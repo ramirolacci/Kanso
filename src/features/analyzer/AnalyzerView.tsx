@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import {
   AlertCircle,
   ArrowLeft,
@@ -62,6 +63,15 @@ export function AnalyzerView() {
   const selectedDrive =
     drives.find((d) => d.mountPoint === selectedDriveMount) ?? drives[0];
   const currentNode = resolveCurrentNode(result?.root ?? null, pathStack);
+
+  useEffect(() => {
+    if (!selectedDriveMount || !result) return;
+    const drivePrefix = selectedDriveMount.trim().toUpperCase();
+    const rootPath = result.root.path.trim().toUpperCase();
+    if (!rootPath.startsWith(drivePrefix)) {
+      clearResult();
+    }
+  }, [selectedDriveMount, result, clearResult]);
 
   const totalSystemBytes = drives.reduce((acc, d) => acc + d.totalBytes, 0);
   const totalUsedBytes = drives.reduce((acc, d) => acc + d.usedBytes, 0);

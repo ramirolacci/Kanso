@@ -45,9 +45,10 @@ export function Sidebar() {
   const setSelectedDrive = useAppStore((s) => s.setSelectedDrive);
   const isLoadingDrives = useAppStore((s) => s.isLoadingDrives);
   const refreshDrives = useAppStore((s) => s.refreshDrives);
+  const version = useAppStore((s) => s.health?.version ?? "1.0.0");
 
   return (
-    <aside className="flex w-64 shrink-0 select-none flex-col border-r border-kanso-border bg-kanso-surface/75 p-3">
+    <aside className="flex w-64 shrink-0 select-none flex-col justify-between border-r border-kanso-border bg-kanso-surface/75 p-3">
       <div className="space-y-6 overflow-y-auto pr-0.5">
         <nav aria-label="Navegación principal" className="space-y-1">
           <p className="px-2.5 pb-1.5 text-[10px] font-medium uppercase tracking-widest text-kanso-subtle">
@@ -165,6 +166,10 @@ export function Sidebar() {
           </div>
         </section>
       </div>
+
+      <p className="px-2.5 pt-3 font-mono text-[10px] text-kanso-subtle/75">
+        Kanso · v{version}
+      </p>
     </aside>
   );
 }

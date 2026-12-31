@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
   AlertTriangle,
@@ -15,6 +15,7 @@ import {
   Square,
   Trash2,
 } from "lucide-react";
+import { ConfirmTrashModal } from "../../components/ConfirmTrashModal";
 import {
   formatBytes,
   formatDate,
@@ -41,7 +42,7 @@ export function DuplicatesView() {
   const setMinSizeBytes = useDedupStore((s) => s.setMinSizeBytes);
   const isRunning = useDedupStore((s) => s.isRunning);
   const progress = useDedupStore((s) => s.progress);
-  const result = useDedupStore((s) => s.result);
+  const resultsByDrive = useDedupStore((s) => s.resultsByDrive);
   const selectedPaths = useDedupStore((s) => s.selectedPaths);
   const isTrashing = useDedupStore((s) => s.isTrashing);
   const lastBatch = useDedupStore((s) => s.lastBatch);
@@ -54,7 +55,15 @@ export function DuplicatesView() {
   const clearSelection = useDedupStore((s) => s.clearSelection);
   const trashSelected = useDedupStore((s) => s.trashSelected);
 
+  const driveKey = selectedDrive?.trim().toUpperCase() ?? "";
+  const result = driveKey ? (resultsByDrive[driveKey] ?? null) : null;
+
   const [confirmTrash, setConfirmTrash] = useState(false);
+
+  useEffect(() => {
+    clearSelection();
+    setConfirmTrash(false);
+  }, [driveKey, clearSelection]);
 
   const selectedSet = useMemo(() => new Set(selectedPaths), [selectedPaths]);
 
@@ -76,7 +85,8 @@ export function DuplicatesView() {
   }, [result, selectedSet]);
 
   const handleConfirmTrash = async () => {
-    const batch = await trashSelected();
+    if (!selectedDrive) return;
+    const batch = await trashSelected(selectedDrive);
     setConfirmTrash(false);
     if (batch && batch.trashedPaths.length > 0) {
       void refreshDrives();
@@ -313,6 +323,19 @@ export function DuplicatesView() {
             ))}
           </section>
 
+          <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
+            <Copy className="h-5 w-5 text-kanso-subtle/60" />
+            <p className="mt-3 text-xs font-medium text-kanso-muted">
+              Todavía no se realizó ninguna búsqueda en{" "}
+              {selectedDrive ?? "esta unidad"}
+            </p>
+            <p className="mt-1 max-w-md text-[11px] text-kanso-subtle">
+              Seleccioná una carpeta rápida arriba o presioná{" "}
+              <span className="text-kanso-ink">Buscar duplicados</span> para
+              encontrar copias idénticas.
+            </p>
+          </div>
+
           <p className="flex items-center gap-2 text-[11px] text-kanso-subtle">
             <HardDrive className="h-3.5 w-3.5 text-kanso-forest-soft" />
             Carpetas omitidas por seguridad: Windows, Program Files, ProgramData
@@ -368,14 +391,18 @@ export function DuplicatesView() {
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
-                    onClick={selectKeepOldest}
+                    onClick={() =>
+                      selectedDrive && selectKeepOldest(selectedDrive)
+                    }
                     className="rounded-lg border border-kanso-border bg-kanso-base px-3 py-1.5 text-xs text-kanso-ink transition-colors hover:border-kanso-forest/60 hover:text-kanso-gold"
                   >
                     Conservar más antiguo
                   </button>
                   <button
                     type="button"
-                    onClick={selectKeepNewest}
+                    onClick={() =>
+                      selectedDrive && selectKeepNewest(selectedDrive)
+                    }
                     className="rounded-lg border border-kanso-border bg-kanso-base px-3 py-1.5 text-xs text-kanso-ink transition-colors hover:border-kanso-forest/60 hover:text-kanso-gold"
                   >
                     Conservar más reciente
@@ -507,10 +534,11 @@ export function DuplicatesView() {
               </div>
 
               {selectedPaths.length > 0 && (
-                <div className="fixed bottom-5 left-1/2 z-30 flex -translate-x-1/2 items-center gap-4 rounded-xl border border-kanso-forest/50 bg-kanso-elevated/95 px-4 py-2.5 shadow-2xl shadow-black/60 backdrop-blur">
+                <div className="fixed bottom-5 left-1/2 z-30 flex -translate-x-1/2 items-center gap-4 rounded-xl border border-white/[0.12] bg-kanso-elevated/95 px-4 py-2.5 shadow-2xl shadow-black/70 backdrop-blur">
                   <div className="text-xs">
                     <span className="font-medium text-kanso-ink">
-                      {selectedPaths.length} archivos
+                      {selectedPaths.length}{" "}
+                      {selectedPaths.length === 1 ? "archivo" : "archivos"}
                     </span>
                     <span className="mx-2 text-kanso-border">·</span>
                     <span className="font-mono font-semibold text-kanso-gold">
@@ -529,37 +557,30 @@ export function DuplicatesView() {
                     Deseleccionar
                   </button>
 
-                  {confirmTrash ? (
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        disabled={isTrashing}
-                        onClick={() => void handleConfirmTrash()}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-rose-500 disabled:opacity-50"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                        {isTrashing ? "Moviendo..." : "Confirmar Papelera"}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setConfirmTrash(false)}
-                        className="rounded-lg border border-kanso-border px-2.5 py-1.5 text-xs text-kanso-muted hover:text-kanso-ink"
-                      >
-                        Cancelar
-                      </button>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setConfirmTrash(true)}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-kanso-gold px-3.5 py-1.5 text-xs font-semibold text-kanso-base transition-colors hover:bg-kanso-gold-hover"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                      Enviar a Papelera
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => setConfirmTrash(true)}
+                    className="btn-primary h-8 px-3.5 text-xs"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    Enviar a Papelera
+                  </button>
                 </div>
               )}
+
+              <ConfirmTrashModal
+                open={confirmTrash}
+                itemCount={selectedPaths.length}
+                totalBytes={selectedBytes}
+                warningText={
+                  fullySelectedGroups > 0
+                    ? `Atención: marcaste todas las copias en ${fullySelectedGroups} grupo(s) de duplicados.`
+                    : undefined
+                }
+                isLoading={isTrashing}
+                onCancel={() => setConfirmTrash(false)}
+                onConfirm={() => void handleConfirmTrash()}
+              />
             </>
           )}
         </div>
