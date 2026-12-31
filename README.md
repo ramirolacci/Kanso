@@ -3,10 +3,10 @@
   <h1>Kanso</h1>
   <p><strong>Analizador visual de disco, detector de duplicados y limpiador seguro para Windows.</strong></p>
   <p>
-    <img src="https://img.shields.io/badge/Rust-1.85+-000000?style=flat-square&logo=rust&logoColor=white" alt="Rust" />
-    <img src="https://img.shields.io/badge/Tauri-v2-2A9261?style=flat-square&logo=tauri&logoColor=white" alt="Tauri v2" />
-    <img src="https://img.shields.io/badge/React-19-17251E?style=flat-square&logo=react&logoColor=61DAFB" alt="React 19" />
-    <img src="https://img.shields.io/badge/TypeScript-Strict-17251E?style=flat-square&logo=typescript&logoColor=3178C6" alt="TypeScript" />
+    <img src="https://img.shields.io/badge/rust-%23000000.svg?style=for-the-badge&logo=rust&logoColor=white" alt="Rust" />
+    <img src="https://img.shields.io/badge/tauri-%2324C8DB.svg?style=for-the-badge&logo=tauri&logoColor=%23FFFFFF" alt="Tauri v2" />
+    <img src="https://img.shields.io/badge/react-%2320232a.svg?style=for-the-badge&logo=react&logoColor=%2361DAFB" alt="React 19" />
+    <img src="https://img.shields.io/badge/typescript-%23007ACC.svg?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
     <img src="https://img.shields.io/badge/Windows-10%20%2F%2011-17251E?style=flat-square&logo=windows&logoColor=white" alt="Windows 10/11" />
     <img src="https://img.shields.io/badge/Instalador-~1.5%20MB-F7BF31?style=flat-square&labelColor=121814" alt="Installer Size" />
   </p>
