@@ -23,14 +23,14 @@ const QUICK_ACTIONS: Array<{
 }> = [
   {
     section: "analyzer",
-    label: "Analizador visual",
-    desc: "Mapa Treemap de tus discos",
+    label: "Analizador",
+    desc: "Mapa visual de almacenamiento",
     icon: PieChart,
   },
   {
     section: "duplicates",
-    label: "Buscar duplicados",
-    desc: "Detectar copias exactas",
+    label: "Duplicados",
+    desc: "Detectar copias idénticas",
     icon: Copy,
   },
   {
@@ -74,18 +74,13 @@ export function TrayPopover() {
 
   return (
     <div className="flex h-full select-none flex-col justify-between border border-kanso-border bg-kanso-base p-3.5 text-kanso-ink">
-      <div className="space-y-3.5 overflow-y-auto">
+      <div className="space-y-3">
         <header className="flex items-center justify-between border-b border-kanso-border pb-2.5">
           <div className="flex items-center gap-2">
-            <KansoLogo className="h-5 w-5" />
-            <div>
-              <p className="text-xs font-semibold leading-none text-kanso-ink">
-                Kanso
-              </p>
-              <p className="mt-0.5 text-[10px] text-kanso-subtle">
-                Acceso rápido
-              </p>
-            </div>
+            <KansoLogo className="h-[18px] w-[18px]" />
+            <span className="text-xs font-semibold tracking-tight text-kanso-ink">
+              Kanso
+            </span>
           </div>
 
           <div className="flex items-center gap-1">
@@ -93,7 +88,7 @@ export function TrayPopover() {
               type="button"
               onClick={() => void loadDrives()}
               title="Actualizar discos"
-              className="rounded-lg p-1.5 text-kanso-muted transition-colors hover:bg-kanso-elevated hover:text-kanso-ink"
+              className="rounded-lg p-1.5 text-kanso-muted transition-colors hover:bg-white/[0.06] hover:text-kanso-ink"
             >
               <RefreshCw
                 className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}
@@ -124,7 +119,7 @@ export function TrayPopover() {
                   key={drive.mountPoint}
                   type="button"
                   onClick={() => void tauriApi.openMainWindow("analyzer")}
-                  className="w-full rounded-lg border border-kanso-border bg-kanso-surface p-2.5 text-left transition-colors hover:border-white/[0.14] hover:bg-kanso-elevated"
+                  className="w-full rounded-lg border border-kanso-border bg-kanso-surface px-3 py-2 text-left transition-colors hover:border-white/[0.14] hover:bg-kanso-elevated"
                 >
                   <div className="flex items-center justify-between text-xs">
                     <span className="flex items-center gap-1.5 font-medium text-kanso-ink">
@@ -153,7 +148,7 @@ export function TrayPopover() {
 
         <section className="space-y-1.5">
           <p className="text-[10px] font-medium uppercase tracking-widest text-kanso-subtle">
-            Acciones rápidas
+            Herramientas
           </p>
           <div className="space-y-1">
             {QUICK_ACTIONS.map((item) => {

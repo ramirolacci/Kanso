@@ -39,7 +39,7 @@ fn toggle_tray_popover(app: &AppHandle) {
         let work_area = monitor.work_area();
         let win_size = popover
             .outer_size()
-            .unwrap_or(tauri::PhysicalSize { width: 340, height: 420 });
+            .unwrap_or(tauri::PhysicalSize { width: 340, height: 496 });
         let margin: i32 = 12;
         let x = work_area.position.x + work_area.size.width as i32 - win_size.width as i32 - margin;
         let y = work_area.position.y + work_area.size.height as i32 - win_size.height as i32 - margin;
