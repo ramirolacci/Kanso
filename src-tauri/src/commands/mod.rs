@@ -6,15 +6,15 @@ use std::sync::Arc;
 use tauri::ipc::Channel;
 use tauri::{AppHandle, Emitter, Manager, State};
 
-use crate::core::cleaner::{dir_total_size, scan_safe_cleanup};
+use crate::core::cleaner::{dir_total_size, scan_safe_cleanup, CleanCancelFlag};
 use crate::core::collect_system_health;
 use crate::core::dedup::{find_duplicates, DedupCancelFlag};
 use crate::core::drives::{list_mounted_drives, list_quick_folders};
 use crate::core::scanner::{scan_directory, ScanCancelFlag};
 use crate::error::{AppError, AppResult};
 use crate::models::{
-    CleanScanResult, DedupProgress, DedupResult, DriveInfo, QuickFolder, ScanProgress, ScanResult,
-    SystemHealth, TrashBatchResult,
+    CleanProgress, CleanScanResult, DedupProgress, DedupResult, DriveInfo, QuickFolder,
+    ScanProgress, ScanResult, SystemHealth, TrashBatchResult,
 };
 
 #[tauri::command]
@@ -108,11 +108,29 @@ pub fn cancel_dedup(cancel_flag: State<'_, DedupCancelFlag>) -> AppResult<()> {
 }
 
 #[tauri::command]
-pub async fn scan_cleaner(path: String, min_age_days: u64) -> AppResult<CleanScanResult> {
+pub async fn scan_cleaner(
+    path: String,
+    min_age_days: u64,
+    on_progress: Channel<CleanProgress>,
+    cancel_flag: State<'_, CleanCancelFlag>,
+) -> AppResult<CleanScanResult> {
+    let flag = Arc::clone(&cancel_flag.0);
+    flag.store(false, Ordering::SeqCst);
+
     let root_path = PathBuf::from(path);
-    tauri::async_runtime::spawn_blocking(move || scan_safe_cleanup(&root_path, min_age_days))
-        .await
-        .map_err(|e| AppError::InvalidPath(format!("Error interno de limpieza: {e}")))?
+    tauri::async_runtime::spawn_blocking(move || {
+        scan_safe_cleanup(&root_path, min_age_days, flag, |progress| {
+            let _ = on_progress.send(progress);
+        })
+    })
+    .await
+    .map_err(|e| AppError::InvalidPath(format!("Error interno de limpieza: {e}")))?
+}
+
+#[tauri::command]
+pub fn cancel_cleaner(cancel_flag: State<'_, CleanCancelFlag>) -> AppResult<()> {
+    cancel_flag.0.store(true, Ordering::SeqCst);
+    Ok(())
 }
 
 #[tauri::command]

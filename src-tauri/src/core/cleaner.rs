@@ -1,15 +1,21 @@
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::time::{Instant, SystemTime};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
+use std::time::{Duration, Instant, SystemTime};
 
 use jwalk::WalkDir;
 
 use crate::error::{AppError, AppResult};
-use crate::models::{CleanCategorySummary, CleanItem, CleanScanResult};
+use crate::models::{CleanCategorySummary, CleanItem, CleanProgress, CleanScanResult};
 
 const MIN_INSTALLER_BYTES: u64 = 5 * 1024 * 1024; // 5 MB
 const MAX_EMPTY_DIRS: usize = 200;
 const MAX_CLEAN_DEPTH: usize = 8;
+const PROGRESS_INTERVAL_MS: u64 = 75;
+
+#[derive(Default)]
+pub struct CleanCancelFlag(pub Arc<AtomicBool>);
 
 const SKIP_DIRS: &[&str] = &[
     "windows",
@@ -130,23 +136,55 @@ fn scan_downloads_installers(downloads_dir: &Path, min_age_days: u64, items: &mu
     }
 }
 
-fn walk_for_safe_targets(
+struct WalkContext<'a, F: FnMut(CleanProgress)> {
+    min_age_days: u64,
+    cancel: &'a AtomicBool,
+    started: Instant,
+    last_emit: Instant,
+    scanned_dirs: u64,
+    found_bytes: u64,
+    empty_count: usize,
+    items: Vec<CleanItem>,
+    on_progress: F,
+}
+
+impl<'a, F: FnMut(CleanProgress)> WalkContext<'a, F> {
+    fn maybe_emit(&mut self, current_path: &Path) {
+        if self.last_emit.elapsed() >= Duration::from_millis(PROGRESS_INTERVAL_MS) {
+            self.last_emit = Instant::now();
+            (self.on_progress)(CleanProgress {
+                scanned_dirs: self.scanned_dirs,
+                found_items: self.items.len(),
+                found_bytes: self.found_bytes,
+                current_path: current_path.to_string_lossy().to_string(),
+                elapsed_ms: self.started.elapsed().as_millis() as u64,
+            });
+        }
+    }
+}
+
+fn walk_for_safe_targets<F: FnMut(CleanProgress)>(
     dir: &Path,
     depth: usize,
-    min_age_days: u64,
-    items: &mut Vec<CleanItem>,
-    empty_count: &mut usize,
-) {
+    ctx: &mut WalkContext<'_, F>,
+) -> AppResult<()> {
+    if ctx.cancel.load(Ordering::Relaxed) {
+        return Err(AppError::Cancelled);
+    }
     if depth > MAX_CLEAN_DEPTH {
-        return;
+        return Ok(());
     }
 
     let entries = match fs::read_dir(dir) {
         Ok(e) => e,
-        Err(_) => return,
+        Err(_) => return Ok(()),
     };
 
     for entry in entries.flatten() {
+        if ctx.cancel.load(Ordering::Relaxed) {
+            return Err(AppError::Cancelled);
+        }
+
         let file_type = match entry.file_type() {
             Ok(ft) => ft,
             Err(_) => continue,
@@ -167,16 +205,20 @@ fn walk_for_safe_targets(
             continue;
         }
 
+        ctx.scanned_dirs += 1;
+        ctx.maybe_emit(&path);
+
         if is_dev_cache_dir(&path, &name_lower) {
             let age_days = age_in_days(&path);
-            if age_days >= min_age_days {
+            if age_days >= ctx.min_age_days {
                 let size = dir_total_size(&path);
                 if size > 0 {
                     let parent_label = path
                         .parent()
                         .map(|p| p.to_string_lossy().to_string())
                         .unwrap_or_default();
-                    items.push(CleanItem {
+                    ctx.found_bytes = ctx.found_bytes.saturating_add(size);
+                    ctx.items.push(CleanItem {
                         id: path.to_string_lossy().to_string(),
                         category: "dev_cache".to_string(),
                         name,
@@ -188,19 +230,18 @@ fn walk_for_safe_targets(
                     });
                 }
             }
-            // Never recurse inside matched dev caches
             continue;
         }
 
-        if *empty_count < MAX_EMPTY_DIRS && !name.starts_with('.') && is_empty_dir(&path) {
+        if ctx.empty_count < MAX_EMPTY_DIRS && !name.starts_with('.') && is_empty_dir(&path) {
             let age_days = age_in_days(&path);
-            if age_days >= min_age_days {
-                *empty_count += 1;
+            if age_days >= ctx.min_age_days {
+                ctx.empty_count += 1;
                 let parent_label = path
                     .parent()
                     .map(|p| p.to_string_lossy().to_string())
                     .unwrap_or_default();
-                items.push(CleanItem {
+                ctx.items.push(CleanItem {
                     id: path.to_string_lossy().to_string(),
                     category: "empty_dirs".to_string(),
                     name,
@@ -214,11 +255,21 @@ fn walk_for_safe_targets(
             continue;
         }
 
-        walk_for_safe_targets(&path, depth + 1, min_age_days, items, empty_count);
+        walk_for_safe_targets(&path, depth + 1, ctx)?;
     }
+
+    Ok(())
 }
 
-pub fn scan_safe_cleanup(root_path: &Path, min_age_days: u64) -> AppResult<CleanScanResult> {
+pub fn scan_safe_cleanup<F>(
+    root_path: &Path,
+    min_age_days: u64,
+    cancel: Arc<AtomicBool>,
+    on_progress: F,
+) -> AppResult<CleanScanResult>
+where
+    F: FnMut(CleanProgress),
+{
     if !root_path.exists() {
         return Err(AppError::InvalidPath(format!(
             "La ruta no existe: {}",
@@ -227,10 +278,25 @@ pub fn scan_safe_cleanup(root_path: &Path, min_age_days: u64) -> AppResult<Clean
     }
 
     let started = Instant::now();
-    let mut items = Vec::new();
-    let mut empty_count = 0usize;
+    let mut ctx = WalkContext {
+        min_age_days,
+        cancel: &cancel,
+        started,
+        last_emit: Instant::now(),
+        scanned_dirs: 0,
+        found_bytes: 0,
+        empty_count: 0,
+        items: Vec::new(),
+        on_progress,
+    };
 
-    walk_for_safe_targets(root_path, 0, min_age_days, &mut items, &mut empty_count);
+    walk_for_safe_targets(root_path, 0, &mut ctx)?;
+
+    if cancel.load(Ordering::Relaxed) {
+        return Err(AppError::Cancelled);
+    }
+
+    let mut items = ctx.items;
 
     // Also inspect user's Downloads folder if it lives inside the scanned root
     if let Some(profile) = std::env::var_os("USERPROFILE") {
@@ -322,6 +388,8 @@ pub fn scan_safe_cleanup(root_path: &Path, min_age_days: u64) -> AppResult<Clean
 #[cfg(test)]
 mod tests {
     use std::fs;
+    use std::sync::atomic::AtomicBool;
+    use std::sync::Arc;
     use std::time::{SystemTime, UNIX_EPOCH};
 
     use super::scan_safe_cleanup;
@@ -354,7 +422,8 @@ mod tests {
         // Genuine empty dir
         fs::create_dir_all(root.join("leftover_empty")).unwrap();
 
-        let res = scan_safe_cleanup(&root, 0).expect("clean scan should succeed");
+        let cancel = Arc::new(AtomicBool::new(false));
+        let res = scan_safe_cleanup(&root, 0, cancel, |_| {}).expect("clean scan should succeed");
 
         let dev_items: Vec<_> = res
             .items

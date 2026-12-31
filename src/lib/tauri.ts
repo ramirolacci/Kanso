@@ -1,5 +1,6 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
 import type {
+  CleanProgress,
   CleanScanResult,
   DedupProgress,
   DedupResult,
@@ -42,8 +43,20 @@ export const tauriApi = {
   },
 
   cancelDedup: () => invoke<void>("cancel_dedup"),
-  scanCleaner: (path: string, minAgeDays: number) =>
-    invoke<CleanScanResult>("scan_cleaner", { path, minAgeDays }),
+  scanCleaner: (
+    path: string,
+    minAgeDays: number,
+    onProgress: (progress: CleanProgress) => void,
+  ) => {
+    const channel = new Channel<CleanProgress>();
+    channel.onmessage = onProgress;
+    return invoke<CleanScanResult>("scan_cleaner", {
+      path,
+      minAgeDays,
+      onProgress: channel,
+    });
+  },
+  cancelCleaner: () => invoke<void>("cancel_cleaner"),
   revealInExplorer: (path: string) =>
     invoke<void>("reveal_in_explorer", { path }),
   moveToTrash: (path: string) => invoke<void>("move_to_trash", { path }),

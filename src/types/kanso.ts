@@ -124,6 +124,14 @@ export interface CleanCategorySummary {
   itemCount: number;
 }
 
+export interface CleanProgress {
+  scannedDirs: number;
+  foundItems: number;
+  foundBytes: number;
+  currentPath: string;
+  elapsedMs: number;
+}
+
 export interface CleanScanResult {
   categories: CleanCategorySummary[];
   items: CleanItem[];

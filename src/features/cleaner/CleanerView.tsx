@@ -7,6 +7,7 @@ import {
   FolderOpen,
   FolderX,
   PackageOpen,
+  Square,
   Trash2,
 } from "lucide-react";
 import { ConfirmTrashModal } from "../../components/ConfirmTrashModal";
@@ -42,12 +43,14 @@ export function CleanerView() {
   const activeCategory = useCleanerStore((s) => s.activeCategory);
   const setActiveCategory = useCleanerStore((s) => s.setActiveCategory);
   const isScanning = useCleanerStore((s) => s.isScanning);
+  const progress = useCleanerStore((s) => s.progress);
   const resultsByDrive = useCleanerStore((s) => s.resultsByDrive);
   const selectedPaths = useCleanerStore((s) => s.selectedPaths);
   const isTrashing = useCleanerStore((s) => s.isTrashing);
   const lastBatch = useCleanerStore((s) => s.lastBatch);
   const error = useCleanerStore((s) => s.error);
   const runScan = useCleanerStore((s) => s.runScan);
+  const cancelScan = useCleanerStore((s) => s.cancelScan);
   const togglePath = useCleanerStore((s) => s.togglePath);
   const selectPaths = useCleanerStore((s) => s.selectPaths);
   const clearSelection = useCleanerStore((s) => s.clearSelection);
@@ -150,15 +153,26 @@ export function CleanerView() {
             </div>
           </div>
 
-          <button
-            type="button"
-            disabled={!selectedDrive || isScanning}
-            onClick={() => selectedDrive && void runScan(selectedDrive)}
-            className="btn-primary"
-          >
-            <Eraser className="h-4 w-4" />
-            Analizar
-          </button>
+          {isScanning ? (
+            <button
+              type="button"
+              onClick={() => void cancelScan()}
+              className="btn-danger h-9 px-4 text-[13px]"
+            >
+              <Square className="h-3.5 w-3.5 fill-current" />
+              Cancelar
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={!selectedDrive}
+              onClick={() => selectedDrive && void runScan(selectedDrive)}
+              className="btn-primary"
+            >
+              <Eraser className="h-4 w-4" />
+              Analizar
+            </button>
+          )}
         </div>
       </section>
 
@@ -185,11 +199,19 @@ export function CleanerView() {
         </div>
       )}
 
-      {/* Branded Kanso loading screen */}
+      {/* Branded Kanso loading screen with live path streaming */}
       {isScanning && (
         <LoadingStage
           title={`Analizando ${selectedDrive ?? "la unidad"}...`}
-          subtitle="Buscando cachés de desarrollo inactivos, instaladores olvidados en Descargas y carpetas vacías"
+          subtitle={
+            progress?.currentPath ||
+            "Recorriendo carpetas de desarrollo, Descargas y directorios vacíos..."
+          }
+          meta={
+            progress
+              ? `${formatNumber(progress.scannedDirs)} carpetas · ${formatNumber(progress.foundItems)} detectados (${formatBytes(progress.foundBytes)}) · ${formatDuration(progress.elapsedMs)}`
+              : undefined
+          }
         />
       )}
 

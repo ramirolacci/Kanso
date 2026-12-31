@@ -1,6 +1,10 @@
 import { create } from "zustand";
 import { tauriApi } from "../lib/tauri";
-import type { CleanScanResult, TrashBatchResult } from "../types/kanso";
+import type {
+  CleanProgress,
+  CleanScanResult,
+  TrashBatchResult,
+} from "../types/kanso";
 
 function normalizeDriveKey(path: string): string {
   return path.trim().toUpperCase();
@@ -11,6 +15,7 @@ interface CleanerState {
   activeCategory: string;
   isScanning: boolean;
   scanningDrive: string | null;
+  progress: CleanProgress | null;
   resultsByDrive: Record<string, CleanScanResult>;
   selectedPaths: string[];
   isTrashing: boolean;
@@ -19,6 +24,7 @@ interface CleanerState {
   setMinAgeDays: (days: number) => void;
   setActiveCategory: (category: string) => void;
   runScan: (path: string) => Promise<void>;
+  cancelScan: () => Promise<void>;
   togglePath: (path: string) => void;
   selectPaths: (paths: string[]) => void;
   clearSelection: () => void;
@@ -30,6 +36,7 @@ export const useCleanerStore = create<CleanerState>((set, get) => ({
   activeCategory: "all",
   isScanning: false,
   scanningDrive: null,
+  progress: null,
   resultsByDrive: {},
   selectedPaths: [],
   isTrashing: false,
@@ -45,6 +52,13 @@ export const useCleanerStore = create<CleanerState>((set, get) => ({
     set({
       isScanning: true,
       scanningDrive: key,
+      progress: {
+        scannedDirs: 0,
+        foundItems: 0,
+        foundBytes: 0,
+        currentPath: path,
+        elapsedMs: 0,
+      },
       selectedPaths: [],
       lastBatch: null,
       error: null,
@@ -52,19 +66,33 @@ export const useCleanerStore = create<CleanerState>((set, get) => ({
     });
 
     try {
-      const result = await tauriApi.scanCleaner(path, minAgeDays);
+      const result = await tauriApi.scanCleaner(path, minAgeDays, (progress) => {
+        set({ progress });
+      });
       const nextMap = { ...get().resultsByDrive, [key]: result };
       set({
         isScanning: false,
         scanningDrive: null,
+        progress: null,
         resultsByDrive: nextMap,
       });
     } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      const isCancelled = message.toLowerCase().includes("cancelled");
       set({
         isScanning: false,
         scanningDrive: null,
-        error: err instanceof Error ? err.message : String(err),
+        progress: null,
+        error: isCancelled ? null : message,
       });
+    }
+  },
+
+  cancelScan: async () => {
+    try {
+      await tauriApi.cancelCleaner();
+    } catch {
+      // Ignore if already finished
     }
   },
 

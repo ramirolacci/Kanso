@@ -3,6 +3,7 @@ pub mod core;
 pub mod error;
 pub mod models;
 
+use core::cleaner::CleanCancelFlag;
 use core::dedup::DedupCancelFlag;
 use core::scanner::ScanCancelFlag;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
@@ -55,6 +56,7 @@ pub fn run() {
     tauri::Builder::default()
         .manage(ScanCancelFlag::default())
         .manage(DedupCancelFlag::default())
+        .manage(CleanCancelFlag::default())
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
             let open_i = MenuItem::with_id(app, "open", "Abrir Kanso", true, None::<&str>)?;
@@ -129,6 +131,7 @@ pub fn run() {
             commands::start_dedup,
             commands::cancel_dedup,
             commands::scan_cleaner,
+            commands::cancel_cleaner,
             commands::reveal_in_explorer,
             commands::move_to_trash,
             commands::trash_files,

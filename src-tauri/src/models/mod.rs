@@ -3,7 +3,7 @@ pub mod dedup;
 pub mod drive;
 pub mod scan;
 
-pub use cleaner::{CleanCategorySummary, CleanItem, CleanScanResult};
+pub use cleaner::{CleanCategorySummary, CleanItem, CleanProgress, CleanScanResult};
 pub use dedup::{
     DedupProgress, DedupResult, DuplicateFile, DuplicateGroup, TrashBatchResult,
 };

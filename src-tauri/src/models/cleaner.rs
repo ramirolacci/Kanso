@@ -25,6 +25,16 @@ pub struct CleanCategorySummary {
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct CleanProgress {
+    pub scanned_dirs: u64,
+    pub found_items: usize,
+    pub found_bytes: u64,
+    pub current_path: String,
+    pub elapsed_ms: u64,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct CleanScanResult {
     pub categories: Vec<CleanCategorySummary>,
     pub items: Vec<CleanItem>,
