@@ -10,13 +10,14 @@ import {
   Folder,
   HardDrive,
   Image as ImageIcon,
-  Loader2,
   Monitor,
+  PieChart,
   RotateCcw,
   ScanSearch,
   Square,
   Usb,
 } from "lucide-react";
+import { LoadingStage } from "../../components/LoadingStage";
 import {
   formatBytes,
   formatDuration,
@@ -25,8 +26,8 @@ import {
 } from "../../lib/format";
 import { useAppStore } from "../../stores/useAppStore";
 import { resolveCurrentNode, useScanStore } from "../../stores/useScanStore";
+import { DonutChart } from "./DonutChart";
 import { InspectorTable } from "./InspectorTable";
-import { TreemapChart } from "./TreemapChart";
 
 const FOLDER_ICONS: Record<string, typeof Folder> = {
   downloads: Download,
@@ -40,7 +41,6 @@ export function AnalyzerView() {
   const drives = useAppStore((s) => s.drives);
   const quickFolders = useAppStore((s) => s.quickFolders);
   const selectedDriveMount = useAppStore((s) => s.selectedDrive);
-  const setSelectedDrive = useAppStore((s) => s.setSelectedDrive);
   const refreshDrives = useAppStore((s) => s.refreshDrives);
   const isLoadingDrives = useAppStore((s) => s.isLoadingDrives);
 
@@ -73,10 +73,6 @@ export function AnalyzerView() {
     }
   }, [selectedDriveMount, result, clearResult]);
 
-  const totalSystemBytes = drives.reduce((acc, d) => acc + d.totalBytes, 0);
-  const totalUsedBytes = drives.reduce((acc, d) => acc + d.usedBytes, 0);
-  const totalFreeBytes = drives.reduce((acc, d) => acc + d.availableBytes, 0);
-
   const handleTrashed = (path: string) => {
     removeNodeByPath(path);
     void refreshDrives();
@@ -85,11 +81,13 @@ export function AnalyzerView() {
   if (isLoadingDrives && drives.length === 0) {
     return (
       <div className="space-y-4">
-        <div className="h-44 animate-pulse rounded-2xl border border-zinc-800 bg-zinc-900/50" />
-        <div className="grid grid-cols-3 gap-4">
-          <div className="h-28 animate-pulse rounded-2xl border border-zinc-800 bg-zinc-900/40" />
-          <div className="h-28 animate-pulse rounded-2xl border border-zinc-800 bg-zinc-900/40" />
-          <div className="h-28 animate-pulse rounded-2xl border border-zinc-800 bg-zinc-900/40" />
+        <div className="h-28 animate-pulse rounded-xl border border-kanso-border bg-kanso-surface/60" />
+        <div className="grid grid-cols-5 gap-3">
+          <div className="h-24 animate-pulse rounded-xl border border-kanso-border bg-kanso-surface/40" />
+          <div className="h-24 animate-pulse rounded-xl border border-kanso-border bg-kanso-surface/40" />
+          <div className="h-24 animate-pulse rounded-xl border border-kanso-border bg-kanso-surface/40" />
+          <div className="h-24 animate-pulse rounded-xl border border-kanso-border bg-kanso-surface/40" />
+          <div className="h-24 animate-pulse rounded-xl border border-kanso-border bg-kanso-surface/40" />
         </div>
       </div>
     );
@@ -97,27 +95,88 @@ export function AnalyzerView() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-kanso-border/70 pb-4">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight text-kanso-ink">
-            {currentNode ? result?.root.name : "Almacenamiento"}
-          </h1>
-          <p className="mt-0.5 text-xs text-kanso-muted">
-            {currentNode
-              ? "Hacé clic en cualquier carpeta del mapa para profundizar · Alt+↑ para subir"
-              : "Seleccioná una unidad o carpeta para visualizar qué ocupa tu espacio"}
-          </p>
-        </div>
-        <div className="flex items-center gap-3 font-mono text-xs tabular-nums text-kanso-muted">
-          <span>Total {formatBytes(totalSystemBytes)}</span>
-          <span className="text-kanso-border">·</span>
-          <span>Usado {formatBytes(totalUsedBytes)}</span>
-          <span className="text-kanso-border">·</span>
-          <span className="font-medium text-kanso-gold">
-            Libre {formatBytes(totalFreeBytes)}
-          </span>
-        </div>
+      <div className="border-b border-kanso-border/70 pb-4">
+        <h1 className="text-xl font-semibold tracking-tight text-kanso-ink">
+          Analizador
+        </h1>
+        <p className="mt-0.5 text-xs text-kanso-muted">
+          {currentNode
+            ? "Hacé clic en cualquier carpeta del mapa para profundizar · Alt+↑ para subir"
+            : "Visualizá qué carpetas y archivos ocupan tu almacenamiento"}
+        </p>
       </div>
+
+      {/* Unified drive control bar */}
+      {selectedDrive && !currentNode && (
+        <section className="rounded-xl border border-kanso-border bg-kanso-surface p-4">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex min-w-0 flex-1 items-center gap-3.5">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-kanso-base ring-1 ring-white/[0.06]">
+                {selectedDrive.isRemovable ? (
+                  <Usb className="h-4 w-4 text-kanso-forest-soft" />
+                ) : (
+                  <HardDrive className="h-4 w-4 text-kanso-forest-soft" />
+                )}
+              </div>
+
+              <div className="min-w-0 flex-1">
+                <div className="flex items-baseline gap-2">
+                  <span className="truncate text-sm font-medium text-kanso-ink">
+                    {selectedDrive.name}
+                  </span>
+                  <span className="font-mono text-xs text-kanso-subtle">
+                    {selectedDrive.mountPoint}
+                  </span>
+                </div>
+
+                <div className="mt-2 flex items-center gap-3">
+                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-kanso-base">
+                    <div
+                      className={`h-full rounded-full transition-all duration-500 ${getUsageAccent(selectedDrive.usagePercent).bar}`}
+                      style={{
+                        width: `${Math.min(100, selectedDrive.usagePercent)}%`,
+                      }}
+                    />
+                  </div>
+                  <span className="shrink-0 font-mono text-[11px] tabular-nums text-kanso-muted">
+                    {selectedDrive.usagePercent.toFixed(1)}%
+                  </span>
+                </div>
+
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 font-mono text-[11px] tabular-nums text-kanso-subtle">
+                  <span>{formatBytes(selectedDrive.usedBytes)} usados</span>
+                  <span>·</span>
+                  <span className="text-kanso-forest-soft">
+                    {formatBytes(selectedDrive.availableBytes)} libres
+                  </span>
+                  <span>·</span>
+                  <span>{formatBytes(selectedDrive.totalBytes)} totales</span>
+                </div>
+              </div>
+            </div>
+
+            {isScanning ? (
+              <button
+                type="button"
+                onClick={() => void cancelScan()}
+                className="btn-danger h-9 px-4 text-[13px]"
+              >
+                <Square className="h-3.5 w-3.5 fill-current" />
+                Cancelar
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => void startScan(selectedDrive.mountPoint)}
+                className="btn-primary shrink-0"
+              >
+                <ScanSearch className="h-4 w-4" />
+                Escanear
+              </button>
+            )}
+          </div>
+        </section>
+      )}
 
       {scanError && (
         <div className="flex items-center gap-2.5 rounded-xl border border-rose-500/30 bg-rose-950/30 px-4 py-3 text-sm text-rose-200">
@@ -126,117 +185,155 @@ export function AnalyzerView() {
         </div>
       )}
 
+      {/* Unified Kanso loading screen */}
       {isScanning && progress && (
-        <section className="rounded-xl border border-kanso-border bg-kanso-surface p-6">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <Loader2 className="h-5 w-5 animate-spin text-kanso-gold" />
-              <div>
-                <p className="text-sm font-medium text-kanso-ink">
-                  Escaneando{" "}
-                  <span className="font-mono text-kanso-forest-soft">
-                    {scanningTarget}
-                  </span>
-                </p>
-                <p className="mt-0.5 max-w-xl truncate font-mono text-[11px] text-kanso-subtle">
-                  {progress.currentPath}
-                </p>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => void cancelScan()}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/40 bg-kanso-base px-3.5 py-2 text-xs font-medium text-rose-300 transition-colors hover:bg-rose-950/40"
-            >
-              <Square className="h-3 w-3 fill-current" />
-              Cancelar
-            </button>
-          </div>
-
-          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div className="rounded-xl border border-kanso-border bg-kanso-base/75 p-3">
-              <p className="text-[11px] text-kanso-subtle">Archivos</p>
-              <p className="mt-1 font-mono text-base font-medium tabular-nums text-kanso-ink">
-                {formatNumber(progress.scannedFiles)}
-              </p>
-            </div>
-            <div className="rounded-xl border border-kanso-border bg-kanso-base/75 p-3">
-              <p className="text-[11px] text-kanso-subtle">Carpetas</p>
-              <p className="mt-1 font-mono text-base font-medium tabular-nums text-kanso-ink">
-                {formatNumber(progress.scannedDirs)}
-              </p>
-            </div>
-            <div className="rounded-xl border border-kanso-border bg-kanso-base/75 p-3">
-              <p className="text-[11px] text-kanso-subtle">Tamaño indexado</p>
-              <p className="mt-1 font-mono text-base font-medium tabular-nums text-kanso-gold">
-                {formatBytes(progress.totalBytes)}
-              </p>
-            </div>
-            <div className="rounded-xl border border-kanso-border bg-kanso-base/75 p-3">
-              <p className="text-[11px] text-kanso-subtle">Tiempo</p>
-              <p className="mt-1 font-mono text-base font-medium tabular-nums text-kanso-muted">
-                {formatDuration(progress.elapsedMs)}
-              </p>
-            </div>
-          </div>
-        </section>
+        <LoadingStage
+          title={`Escaneando ${scanningTarget ?? selectedDrive?.mountPoint ?? ""}...`}
+          subtitle={progress.currentPath}
+          meta={`${formatNumber(progress.scannedFiles)} archivos · ${formatBytes(progress.totalBytes)} · ${formatDuration(progress.elapsedMs)}`}
+        />
       )}
 
+      {/* Scan result: single-line breadcrumb + side-by-side Donut & Inspector */}
       {!isScanning && currentNode && result && (
-        <section className="space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-kanso-border bg-kanso-surface px-4 py-3">
-            <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs">
+        <section className="space-y-4">
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-kanso-border bg-kanso-surface px-4 py-2.5">
+            <div className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden text-xs">
               <button
                 type="button"
                 onClick={pathStack.length > 1 ? goUp : clearResult}
-                className="mr-1 inline-flex items-center gap-1 rounded-lg border border-kanso-border bg-kanso-base px-2.5 py-1 text-kanso-muted transition-colors hover:border-kanso-forest/50 hover:text-kanso-ink"
+                className="btn-secondary mr-1.5 h-7 shrink-0 px-2.5 text-[11px]"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
-                {pathStack.length > 1 ? "Subir" : "Inicio"}
+                {pathStack.length > 1 ? "Subir" : "Volver"}
               </button>
 
-              {pathStack.map((segment, index) => {
-                const isLast = index === pathStack.length - 1;
-                const label =
-                  index === 0
-                    ? segment
-                    : (segment.split(/[\\/]/).filter(Boolean).pop() ?? segment);
+              {(() => {
+                const labelOf = (seg: string, index: number) =>
+                  index === 0 && /^[a-zA-Z]:\\?$/.test(seg)
+                    ? seg
+                    : (seg.split(/[\\/]/).filter(Boolean).pop() ?? seg);
 
-                return (
-                  <div key={segment} className="flex items-center gap-1">
-                    {index > 0 && (
-                      <ChevronRight className="h-3.5 w-3.5 text-kanso-subtle" />
-                    )}
-                    <button
-                      type="button"
-                      disabled={isLast}
-                      onClick={() => jumpToIndex(index)}
-                      className={`rounded-md px-1.5 py-0.5 font-mono transition-colors ${
-                        isLast
-                          ? "bg-kanso-elevated text-kanso-gold"
-                          : "text-kanso-muted hover:bg-kanso-elevated/70 hover:text-kanso-ink"
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  </div>
+                const MAX_CHARS = 78;
+                const labels = pathStack.map((seg, i) => labelOf(seg, i));
+                const totalChars = labels.reduce(
+                  (acc, l) => acc + Math.min(l.length, 28) + 3,
+                  0,
                 );
-              })}
+
+                let visible: Array<
+                  | { kind: "item"; index: number; segment: string; label: string }
+                  | { kind: "ellipsis"; targetIndex: number }
+                >;
+
+                if (totalChars <= MAX_CHARS || pathStack.length <= 2) {
+                  visible = pathStack.map((segment, index) => ({
+                    kind: "item",
+                    index,
+                    segment,
+                    label: labels[index]!,
+                  }));
+                } else {
+                  // Keep root + as many trailing segments as fit in MAX_CHARS
+                  const rootCost = Math.min(labels[0]!.length, 28) + 6;
+                  let budget = MAX_CHARS - rootCost;
+                  const tailIndices: number[] = [];
+
+                  for (let i = pathStack.length - 1; i >= 1; i--) {
+                    const cost = Math.min(labels[i]!.length, 28) + 3;
+                    if (tailIndices.length === 0 || budget - cost >= 0) {
+                      tailIndices.unshift(i);
+                      budget -= cost;
+                    } else {
+                      break;
+                    }
+                  }
+
+                  const firstTail = tailIndices[0] ?? pathStack.length - 1;
+                  visible = [
+                    {
+                      kind: "item",
+                      index: 0,
+                      segment: pathStack[0]!,
+                      label: labels[0]!,
+                    },
+                  ];
+
+                  if (firstTail > 1) {
+                    visible.push({
+                      kind: "ellipsis",
+                      targetIndex: firstTail - 1,
+                    });
+                  }
+
+                  for (const idx of tailIndices) {
+                    visible.push({
+                      kind: "item",
+                      index: idx,
+                      segment: pathStack[idx]!,
+                      label: labels[idx]!,
+                    });
+                  }
+                }
+
+                return visible.map((entry, idx) => {
+                  if (entry.kind === "ellipsis") {
+                    return (
+                      <div
+                        key="ellipsis"
+                        className="flex shrink-0 items-center gap-1"
+                      >
+                        <ChevronRight className="h-3.5 w-3.5 text-kanso-subtle" />
+                        <button
+                          type="button"
+                          onClick={() => jumpToIndex(entry.targetIndex)}
+                          title="Volver a carpeta anterior"
+                          className="rounded-md px-1.5 py-0.5 font-mono text-kanso-subtle transition-colors hover:bg-kanso-elevated/70 hover:text-kanso-ink"
+                        >
+                          ···
+                        </button>
+                      </div>
+                    );
+                  }
+
+                  const isLast = entry.index === pathStack.length - 1;
+
+                  return (
+                    <div
+                      key={entry.segment}
+                      className="flex min-w-0 shrink items-center gap-1"
+                    >
+                      {idx > 0 && (
+                        <ChevronRight className="h-3.5 w-3.5 shrink-0 text-kanso-subtle" />
+                      )}
+                      <button
+                        type="button"
+                        disabled={isLast}
+                        title={entry.segment}
+                        onClick={() => jumpToIndex(entry.index)}
+                        className={`max-w-56 truncate rounded-md px-1.5 py-0.5 font-mono transition-colors ${
+                          isLast
+                            ? "bg-kanso-elevated text-kanso-gold"
+                            : "text-kanso-muted hover:bg-kanso-elevated/70 hover:text-kanso-ink"
+                        }`}
+                      >
+                        {entry.label}
+                      </button>
+                    </div>
+                  );
+                });
+              })()}
             </div>
 
-            <div className="flex items-center gap-3">
-              <span className="hidden font-mono text-[11px] tabular-nums text-kanso-subtle xl:inline">
-                {formatDuration(result.durationMs)} ·{" "}
-                {formatNumber(result.totalFiles)} archivos
-                {result.skippedEntries > 0
-                  ? ` · ${formatNumber(result.skippedEntries)} omitidas`
-                  : ""}
+            <div className="flex shrink-0 items-center gap-3">
+              <span className="hidden font-mono text-[11px] tabular-nums text-kanso-subtle lg:inline">
+                {formatNumber(result.totalFiles)} archivos ·{" "}
+                {formatDuration(result.durationMs)}
               </span>
               <button
                 type="button"
                 onClick={() => void startScan(currentNode.path)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-kanso-border bg-kanso-base px-2.5 py-1 text-xs text-kanso-ink transition-colors hover:border-kanso-forest/55 hover:text-kanso-gold"
+                className="btn-secondary h-7 px-2.5 text-[11px]"
               >
                 <RotateCcw className="h-3 w-3" />
                 Re-escanear
@@ -244,114 +341,35 @@ export function AnalyzerView() {
             </div>
           </div>
 
-          <TreemapChart
-            currentNode={currentNode}
-            hoveredNode={hoveredNode}
-            onHover={setHoveredNode}
-            onSelect={zoomInto}
-          />
+          <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[340px_1fr]">
+            <DonutChart
+              currentNode={currentNode}
+              hoveredNode={hoveredNode}
+              canGoUp={pathStack.length > 1}
+              onHover={setHoveredNode}
+              onSelect={zoomInto}
+              onGoUp={goUp}
+            />
 
-          <InspectorTable
-            currentNode={currentNode}
-            onZoomInto={zoomInto}
-            onTrashed={handleTrashed}
-          />
+            <InspectorTable
+              currentNode={currentNode}
+              hoveredNode={hoveredNode}
+              onHover={setHoveredNode}
+              onZoomInto={zoomInto}
+              onTrashed={handleTrashed}
+            />
+          </div>
         </section>
       )}
 
+      {/* Idle view: quick folders + quiet borderless empty state */}
       {!isScanning && !currentNode && selectedDrive && (
         <>
-          <section className="rounded-xl border border-kanso-border bg-kanso-surface p-6">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div className="flex items-center gap-4">
-                <div className="flex h-11 w-11 items-center justify-center rounded-lg border border-kanso-border bg-kanso-base">
-                  {selectedDrive.isRemovable ? (
-                    <Usb className="h-5 w-5 text-kanso-forest-soft" />
-                  ) : (
-                    <HardDrive className="h-5 w-5 text-kanso-forest-soft" />
-                  )}
-                </div>
-                <div>
-                  <div className="flex items-center gap-2.5">
-                    <h2 className="text-lg font-semibold tracking-tight text-kanso-ink">
-                      {selectedDrive.name}
-                    </h2>
-                    <span className="rounded-md border border-kanso-border bg-kanso-base px-2 py-0.5 font-mono text-xs text-kanso-muted">
-                      {selectedDrive.mountPoint}
-                    </span>
-                    <span
-                      className={`rounded-md border px-2 py-0.5 text-[11px] font-medium ${getUsageAccent(selectedDrive.usagePercent).badge}`}
-                    >
-                      {getUsageAccent(selectedDrive.usagePercent).label}
-                    </span>
-                  </div>
-                  <p className="mt-1 font-mono text-xs text-kanso-subtle">
-                    {selectedDrive.kind} · {selectedDrive.fileSystem} ·{" "}
-                    {selectedDrive.isRemovable ? "Extraíble" : "Unidad fija"}
-                  </p>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => void startScan(selectedDrive.mountPoint)}
-                className="btn-primary"
-              >
-                <ScanSearch className="h-4 w-4" />
-                Escanear unidad
-              </button>
-            </div>
-
-            <div className="mt-6">
-              <div className="flex items-baseline justify-between font-mono text-xs tabular-nums">
-                <span className="text-kanso-muted">
-                  {formatBytes(selectedDrive.usedBytes)} usados de{" "}
-                  {formatBytes(selectedDrive.totalBytes)}
-                </span>
-                <span
-                  className={`text-sm font-semibold ${getUsageAccent(selectedDrive.usagePercent).text}`}
-                >
-                  {selectedDrive.usagePercent.toFixed(1)}%
-                </span>
-              </div>
-              <div className="mt-2.5 h-2.5 w-full overflow-hidden rounded-full bg-kanso-base ring-1 ring-inset ring-kanso-border">
-                <div
-                  className={`h-full rounded-full transition-all duration-500 ${getUsageAccent(selectedDrive.usagePercent).bar}`}
-                  style={{
-                    width: `${Math.min(100, selectedDrive.usagePercent)}%`,
-                  }}
-                />
-              </div>
-              <div className="mt-3 grid grid-cols-3 gap-3">
-                <div className="rounded-xl border border-kanso-border/80 bg-kanso-base/75 p-3.5">
-                  <p className="text-[11px] text-kanso-subtle">Espacio ocupado</p>
-                  <p className="mt-1 font-mono text-base font-medium tabular-nums text-kanso-ink">
-                    {formatBytes(selectedDrive.usedBytes)}
-                  </p>
-                </div>
-                <div className="rounded-xl border border-kanso-border/80 bg-kanso-base/75 p-3.5">
-                  <p className="text-[11px] text-kanso-subtle">
-                    Espacio disponible
-                  </p>
-                  <p className="mt-1 font-mono text-base font-medium tabular-nums text-kanso-forest-soft">
-                    {formatBytes(selectedDrive.availableBytes)}
-                  </p>
-                </div>
-                <div className="rounded-xl border border-kanso-border/80 bg-kanso-base/75 p-3.5">
-                  <p className="text-[11px] text-kanso-subtle">Capacidad total</p>
-                  <p className="mt-1 font-mono text-base font-medium tabular-nums text-kanso-ink">
-                    {formatBytes(selectedDrive.totalBytes)}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </section>
-
           {quickFolders.length > 0 && (
-            <section className="space-y-3">
-              <h3 className="text-xs font-medium uppercase tracking-wider text-kanso-subtle">
+            <section className="space-y-2.5">
+              <h2 className="text-xs font-medium uppercase tracking-wider text-kanso-subtle">
                 Escaneo rápido por carpeta
-              </h3>
+              </h2>
 
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
                 {quickFolders.map((folder) => {
@@ -382,63 +400,17 @@ export function AnalyzerView() {
             </section>
           )}
 
-          {drives.length > 1 && (
-            <section className="space-y-3">
-              <h3 className="text-xs font-medium uppercase tracking-wider text-kanso-subtle">
-                Otras unidades ({drives.length})
-              </h3>
-
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
-                {drives.map((drive) => {
-                  const isSelected =
-                    drive.mountPoint === selectedDrive.mountPoint;
-                  const accent = getUsageAccent(drive.usagePercent);
-
-                  return (
-                    <button
-                      key={drive.mountPoint}
-                      type="button"
-                      onClick={() => setSelectedDrive(drive.mountPoint)}
-                      className={`group rounded-xl border p-4 text-left transition-all ${
-                        isSelected
-                          ? "border-kanso-forest/60 bg-kanso-elevated"
-                          : "border-kanso-border bg-kanso-surface/70 hover:border-kanso-forest/40 hover:bg-kanso-elevated/70"
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <p className="text-sm font-medium text-kanso-ink">
-                            {drive.name}
-                          </p>
-                          <p className="mt-0.5 font-mono text-[11px] text-kanso-subtle">
-                            {drive.mountPoint} · {drive.kind} ·{" "}
-                            {drive.fileSystem}
-                          </p>
-                        </div>
-                        <ArrowUpRight className="h-4 w-4 text-kanso-subtle transition-colors group-hover:text-kanso-gold" />
-                      </div>
-
-                      <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-kanso-base">
-                        <div
-                          className={`h-full rounded-full ${accent.bar}`}
-                          style={{
-                            width: `${Math.min(100, drive.usagePercent)}%`,
-                          }}
-                        />
-                      </div>
-
-                      <div className="mt-2 flex items-center justify-between font-mono text-[11px] tabular-nums text-kanso-muted">
-                        <span>{formatBytes(drive.usedBytes)}</span>
-                        <span className="text-kanso-subtle">
-                          {formatBytes(drive.availableBytes)} libres
-                        </span>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-          )}
+          <div className="flex flex-col items-center justify-center px-6 py-20 text-center">
+            <PieChart className="h-5 w-5 text-kanso-subtle/60" />
+            <p className="mt-3 text-xs font-medium text-kanso-muted">
+              Todavía no se escaneó {selectedDrive.mountPoint}
+            </p>
+            <p className="mt-1 max-w-md text-[11px] text-kanso-subtle">
+              Elegí una carpeta rápida arriba o presioná{" "}
+              <span className="text-kanso-ink">Escanear</span> para explorar el
+              mapa visual de tu almacenamiento.
+            </p>
+          </div>
         </>
       )}
     </div>

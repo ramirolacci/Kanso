@@ -15,12 +15,16 @@ import type { ScanNode } from "../../types/kanso";
 
 interface InspectorTableProps {
   currentNode: ScanNode;
+  hoveredNode: ScanNode | null;
+  onHover: (node: ScanNode | null) => void;
   onZoomInto: (node: ScanNode) => void;
   onTrashed: (path: string) => void;
 }
 
 export function InspectorTable({
   currentNode,
+  hoveredNode,
+  onHover,
   onZoomInto,
   onTrashed,
 }: InspectorTableProps) {
@@ -65,28 +69,34 @@ export function InspectorTable({
   };
 
   return (
-    <div className="space-y-2.5">
-      <div className="flex items-center justify-between">
-        <h3 className="text-xs font-medium uppercase tracking-wider text-kanso-subtle">
-          Elementos más pesados ({currentNode.children.length})
-        </h3>
+    <div className="overflow-hidden rounded-xl border border-kanso-border bg-kanso-surface">
+      <div className="flex items-center justify-between border-b border-kanso-border bg-kanso-elevated/80 px-4 py-2.5 text-xs">
+        <span className="font-medium text-kanso-ink">
+          Elementos ({currentNode.children.length})
+        </span>
         {actionError && (
           <span className="text-xs text-rose-400">{actionError}</span>
         )}
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-kanso-border bg-kanso-surface">
-        <div className="divide-y divide-kanso-border/60">
+      <div className="divide-y divide-kanso-border/60">
           {currentNode.children.map((item, idx) => {
             const share =
               currentNode.size > 0 ? (item.size / currentNode.size) * 100 : 0;
             const style = getCategoryStyle(item.category);
             const isGrouped = item.category === "grouped";
+            const isRowHovered =
+              hoveredNode?.path === item.path &&
+              hoveredNode?.name === item.name;
 
             return (
               <div
                 key={`${item.path}-${item.name}-${idx}`}
-                className="group flex items-center justify-between gap-4 px-4 py-2.5 transition-colors hover:bg-kanso-elevated/70"
+                onMouseEnter={() => onHover(item)}
+                onMouseLeave={() => onHover(null)}
+                className={`group flex items-center justify-between gap-4 px-4 py-2.5 transition-colors ${
+                  isRowHovered ? "bg-kanso-elevated" : "hover:bg-kanso-elevated/70"
+                }`}
               >
                 <div className="flex min-w-0 flex-1 items-center gap-3">
                   <span
@@ -167,7 +177,6 @@ export function InspectorTable({
               </div>
             );
           })}
-        </div>
       </div>
 
       <ConfirmTrashModal
