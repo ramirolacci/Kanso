@@ -127,7 +127,7 @@ export function AnalyzerView() {
       )}
 
       {isScanning && progress && (
-        <section className="rounded-xl border border-kanso-forest/40 bg-kanso-surface p-6">
+        <section className="rounded-xl border border-kanso-border bg-kanso-surface p-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <Loader2 className="h-5 w-5 animate-spin text-kanso-gold" />
@@ -349,14 +349,9 @@ export function AnalyzerView() {
 
           {quickFolders.length > 0 && (
             <section className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h3 className="text-xs font-medium uppercase tracking-wider text-kanso-subtle">
-                  Escaneo rápido por carpeta
-                </h3>
-                <span className="text-[11px] text-kanso-subtle">
-                  Analizá una carpeta puntual en menos de 1 segundo
-                </span>
-              </div>
+              <h3 className="text-xs font-medium uppercase tracking-wider text-kanso-subtle">
+                Escaneo rápido por carpeta
+              </h3>
 
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
                 {quickFolders.map((folder) => {

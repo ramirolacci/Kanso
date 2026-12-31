@@ -95,10 +95,10 @@ export function ConfirmTrashModal({
               )}
 
               {warningText && (
-                <div className="flex items-start gap-2 rounded-lg border border-kanso-gold/25 bg-kanso-gold/8 px-3 py-2 text-[11px] text-kanso-gold">
+                <p className="flex items-start gap-2 text-[11px] text-kanso-gold">
                   <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                   <span>{warningText}</span>
-                </div>
+                </p>
               )}
 
               <p className="text-[11px] text-kanso-subtle">

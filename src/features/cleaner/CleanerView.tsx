@@ -299,14 +299,14 @@ export function CleanerView() {
           </div>
 
           {result.items.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-xl border border-kanso-border bg-kanso-surface/60 py-14 text-center">
-              <CheckCircle2 className="h-8 w-8 text-kanso-forest-soft" />
+            <div className="flex flex-col items-center justify-center px-6 py-20 text-center">
+              <CheckCircle2 className="h-6 w-6 text-kanso-forest-soft" />
               <p className="mt-3 text-sm font-medium text-kanso-ink">
                 Tu unidad está impecable
               </p>
-              <p className="mt-1 text-xs text-kanso-muted">
-                No se detectaron elementos con antigüedad de {minAgeDays}+ días
-                ({formatDuration(result.durationMs)}).
+              <p className="mt-1 font-mono text-[11px] text-kanso-subtle">
+                Sin elementos con antigüedad de {minAgeDays}+ días ·{" "}
+                {formatDuration(result.durationMs)}
               </p>
             </div>
           ) : (
