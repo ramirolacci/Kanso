@@ -58,6 +58,26 @@ pub fn dir_total_size(path: &Path) -> u64 {
         .sum()
 }
 
+fn dir_total_size_cancellable(path: &Path, cancel: &AtomicBool) -> AppResult<u64> {
+    let mut total: u64 = 0;
+    for entry in WalkDir::new(path)
+        .skip_hidden(false)
+        .follow_links(false)
+        .into_iter()
+        .flatten()
+    {
+        if cancel.load(Ordering::Relaxed) {
+            return Err(AppError::Cancelled);
+        }
+        if entry.file_type().is_file() {
+            if let Ok(meta) = entry.metadata() {
+                total = total.saturating_add(meta.len());
+            }
+        }
+    }
+    Ok(total)
+}
+
 fn is_dev_cache_dir(path: &Path, name_lower: &str) -> bool {
     let parent = match path.parent() {
         Some(p) => p,
@@ -211,7 +231,7 @@ fn walk_for_safe_targets<F: FnMut(CleanProgress)>(
         if is_dev_cache_dir(&path, &name_lower) {
             let age_days = age_in_days(&path);
             if age_days >= ctx.min_age_days {
-                let size = dir_total_size(&path);
+                let size = dir_total_size_cancellable(&path, ctx.cancel)?;
                 if size > 0 {
                     let parent_label = path
                         .parent()

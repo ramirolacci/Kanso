@@ -1,97 +1,141 @@
-# Kanso (簡素)
+<div align="center">
+  <img src="src-tauri/icons/128x128.png" alt="Kanso Logo" width="76" height="76" />
+  <h1>Kanso</h1>
+  <p><strong>Analizador visual de disco, detector de duplicados y limpiador seguro para Windows.</strong></p>
+  <p>
+    <img src="https://img.shields.io/badge/Rust-1.85+-000000?style=flat-square&logo=rust&logoColor=white" alt="Rust" />
+    <img src="https://img.shields.io/badge/Tauri-v2-2A9261?style=flat-square&logo=tauri&logoColor=white" alt="Tauri v2" />
+    <img src="https://img.shields.io/badge/React-19-17251E?style=flat-square&logo=react&logoColor=61DAFB" alt="React 19" />
+    <img src="https://img.shields.io/badge/TypeScript-Strict-17251E?style=flat-square&logo=typescript&logoColor=3178C6" alt="TypeScript" />
+    <img src="https://img.shields.io/badge/Windows-10%20%2F%2011-17251E?style=flat-square&logo=windows&logoColor=white" alt="Windows 10/11" />
+    <img src="https://img.shields.io/badge/Instalador-~1.5%20MB-F7BF31?style=flat-square&labelColor=121814" alt="Installer Size" />
+  </p>
+</div>
 
-**Analizador visual de disco, detector de duplicados BLAKE3 y limpiador seguro para Windows.**
+---
 
-Construido con **Rust + Tauri v2 + React 19 + TypeScript + Tailwind CSS v4** — 100% offline, ultra liviano y diseñado con una estética dark minimalista.
+## Descripción
+
+**Kanso** (*簡素*, simplicidad y eliminación de lo innecesario) es una aplicación de escritorio nativa para Windows construida con **Rust + Tauri v2 + React + TypeScript**. Permite visualizar qué ocupa espacio en tus discos con un gráfico de dona interactivo, detectar archivos 100% idénticos por contenido real y limpiar cachés regenerables, instaladores olvidados y carpetas vacías de forma segura.
+
+> **Enfoque seguro y honesto:** Kanso funciona **100% offline**, no modifica el Registro de Windows ni toca archivos críticos del sistema operativo. Toda eliminación pasa primero por la **Papelera de reciclaje de Windows** para que puedas restaurar cualquier archivo si lo necesitás.
+
+---
+
+## Galería
+
+| Analizador — Panorama y accesos rápidos | Analizador — Gráfico de Dona e Inspector |
+| :---: | :---: |
+| ![Analizador Inicio](docs/Screenshots/Screenshot_1.png) | ![Analizador Dona](docs/Screenshots/Screenshot_2.png) |
+
+| Duplicados — Accesos rápidos por carpeta | Duplicados — Resultados y selección inteligente |
+| :---: | :---: |
+| ![Duplicados Inicio](docs/Screenshots/Screenshot_3.png) | ![Duplicados Resultados](docs/Screenshots/Screenshot_4.png) |
+
+| Limpieza — Categorías seguras | Limpieza — Cachés e instaladores detectados |
+| :---: | :---: |
+| ![Limpieza Inicio](docs/Screenshots/Screenshot_5.png) | ![Limpieza Resultados](docs/Screenshots/Screenshot_6.png) |
 
 ---
 
 ## Características principales
 
-### 1. Analizador Visual de Disco (Squarified Treemap)
-- **Escaneo multihilo en Rust (`jwalk`):** recorre discos completos en segundos sin congelar la interfaz, transmitiendo progreso en tiempo real mediante **Tauri Channels** y con cancelación inmediata (`AtomicBool`).
-- **Treemap interactivo con zoom y breadcrumbs:** visualizá exactamente qué carpetas y tipos de archivo ocupan tu almacenamiento, hacé clic para profundizar y usá `Alt + ↑` para subir de nivel.
-- **Inspector de elementos pesados:** abrir y resaltar en el Explorador de Windows, copiar ruta o enviar a la Papelera de reciclaje con confirmación en 2 pasos.
+### 1. Analizador Visual de Disco
+- **Escaneo multihilo en Rust (`jwalk`):** recorre unidades completas o carpetas puntuales (`Descargas`, `Escritorio`, `Documentos`, `Imágenes`, `Videos`) con progreso en tiempo real vía **Tauri Channels** y cancelación instantánea.
+- **Gráfico de Dona interactivo:** navegación por clic en carpetas, hover sincronizado con la tabla de elementos, breadcrumbs inteligentes con colapso dinámico y retorno rápido (`Alt + ↑`).
+- **Acciones directas:** mostrar y seleccionar el elemento en el Explorador de Windows, copiar ruta o enviar a la Papelera con confirmación en modal.
 
-### 2. Detector de Duplicados en 3 Etapas (BLAKE3 + Rayon)
-- **Etapa 1 — Tamaño exacto:** descarta al instante ~90% de archivos únicos.
-- **Etapa 2 — Hash parcial (4 KB inicio + 4 KB fin):** elimina falsos positivos sin leer gigabytes innecesarios.
-- **Etapa 3 — Verificación completa BLAKE3 en paralelo:** cero falsos positivos, aprovechando todos los núcleos del procesador con `rayon`.
-- **Protección de sistema activa:** omite automáticamente carpetas críticas de Windows (`Windows`, `Program Files`, `ProgramData`, `$Recycle.Bin`).
-- **Selección inteligente:** *Conservar más antiguo*, *Conservar más reciente* y alerta si marcás todas las copias de un grupo.
+### 2. Detector de Duplicados en 3 Etapas
+- **Motor BLAKE3 + Rayon:** filtra por tamaño exacto → muestreo parcial (4 KB iniciales + 4 KB finales) → verificación criptográfica completa en paralelo para garantizar cero falsos positivos.
+- **Protección de sistema:** omite automáticamente `Windows`, `Program Files`, `ProgramData` y `$Recycle.Bin`.
+- **Selección inteligente:** botones rápidos *Conservar más antiguo* / *Conservar más reciente* y aviso automático si marcás todas las copias de un grupo.
 
-### 3. Limpiador Inteligente ("Basura Segura")
-- **Cachés de desarrollo verificados por manifest:** detecta `node_modules`, `.next`, `dist` (solo junto a `package.json`), `target` (solo junto a `Cargo.toml`), `.venv` y `__pycache__`.
-- **Instaladores olvidados en Descargas:** identifica `.exe`, `.msi`, `.iso`, `.zip`, `.rar` y `.7z` pesados (≥ 5 MB) filtrables por antigüedad (`Todos`, `14+`, `30+`, `90+` días).
-- **Carpetas vacías:** detecta directorios residuales sin riesgo.
+### 3. Limpieza Segura
+- **Cachés de desarrollo verificados:** detecta `node_modules`, `.next`, `dist` (junto a `package.json`), `target` (junto a `Cargo.toml`), `.venv` y `__pycache__`.
+- **Instaladores olvidados:** identifica `.exe`, `.msi`, `.iso`, `.zip`, `.rar` y `.7z` pesados (≥ 5 MB) filtrables por antigüedad (`Todos`, `14+`, `30+`, `90+` días).
+- **Carpetas vacías:** localiza directorios residuales sin contenido.
+- **Progreso en vivo y cancelación inmediata:** muestra cada ruta analizada en tiempo real y responde al instante al cancelar.
 
----
-
-## Seguridad y Privacidad
-- **100% local y offline:** Kanso no realiza conexiones externas ni envía telemetría.
-- **Papelera primero:** toda eliminación pasa por la Papelera de reciclaje de Windows (`trash`) en lugar de borrado irreversible.
-- **Sin promesas falsas:** no modifica el Registro de Windows ni borra archivos críticos del sistema operativo.
+### 4. Experiencia nativa en Windows
+- **Bandeja del sistema (*System Tray*) + Mini Panel flotante:** cerrar con `X` minimiza Kanso a la bandeja; 1 clic despliega un panel compacto con el estado en vivo de tus unidades y accesos rápidos; doble clic abre la ventana principal.
+- **Ultraliviana:** instalador NSIS de **~1.5 MB** usando WebView2 nativo de Windows y fuentes empaquetadas localmente (*Plus Jakarta Sans* + *JetBrains Mono*).
 
 ---
 
 ## Atajos de teclado
-- `Ctrl + 1` → Analizador Visual
-- `Ctrl + 2` → Detector de Duplicados
-- `Ctrl + 3` → Limpieza Inteligente
-- `Alt + ↑` → Subir un nivel de carpeta en el Analizador
+
+| Atajo | Acción |
+| :--- | :--- |
+| `Ctrl + 1` | Ir a **Analizador** |
+| `Ctrl + 2` | Ir a **Duplicados** |
+| `Ctrl + 3` | Ir a **Limpieza** |
+| `Alt + ↑` | Subir un nivel de carpeta en el Analizador |
+| `Esc` | Cerrar modal de confirmación |
 
 ---
 
 ## Arquitectura del proyecto
 
 ```text
+Kanso/
+├── docs/
+│   └── Screenshots/            # Capturas para el README (fuera del bundle .exe)
 ├── src-tauri/                  # Backend nativo en Rust (Tauri v2)
 │   └── src/
-│       ├── lib.rs              # Bootstrap de Tauri y registro de comandos
+│       ├── lib.rs              # Bootstrap de Tauri, System Tray y comandos IPC
 │       ├── error.rs            # Errores tipados serializables (thiserror)
 │       ├── models/             # DriveInfo, ScanNode, DuplicateGroup, CleanItem
 │       ├── core/
-│       │   ├── drives.rs       # Lectura en vivo de discos (sysinfo)
-│       │   ├── scanner.rs      # Escaneo paralelo de árbol + cancelación (jwalk)
+│       │   ├── drives.rs       # Lectura en vivo de unidades y carpetas de usuario (sysinfo)
+│       │   ├── scanner.rs      # Escaneo paralelo + árbol agregado + cancelación (jwalk)
 │       │   ├── dedup.rs        # Deduplicación en 3 etapas (blake3 + rayon)
-│       │   └── cleaner.rs      # Detección de basura segura verificada
-│       └── commands/           # Comandos IPC, Channels y acciones del sistema
+│       │   └── cleaner.rs      # Detector de cachés, instaladores y carpetas vacías
+│       └── commands/           # Comandos Tauri, Channels de progreso y Papelera (trash)
 └── src/                        # Frontend React 19 + TypeScript (Strict)
-    ├── lib/                    # Wrapper tipado tauri.ts, Squarified Treemap, formatters
-    ├── stores/                 # Estado modular en Zustand
-    ├── components/             # Titlebar custom frameless y Sidebar
-    └── features/               # analyzer/, duplicates/, cleaner/
+    ├── lib/                    # Wrapper tipado tauri.ts y formateadores
+    ├── stores/                 # Estado modular por unidad en Zustand
+    ├── components/             # Titlebar, Sidebar, TrayPopover, LoadingStage, ConfirmTrashModal
+    └── features/               # analyzer/ (DonutChart + Inspector), duplicates/, cleaner/
 ```
 
 ---
 
-## Desarrollo local
+## Instalación y desarrollo local
 
 ### Requisitos
-- Windows 10 / 11
-- Node.js 20+ y **pnpm**
-- Rust (`rustup`) y Visual Studio C++ Build Tools
+- **Windows 10 / 11**
+- **Node.js 20+** y **pnpm**
+- **Rust (`rustup`)** y **Visual Studio C++ Build Tools**
 
 ### Comandos
 ```powershell
-# Instalar dependencias
+# 1. Instalar dependencias
 pnpm install
 
-# Ejecutar en modo desarrollo (hot reload React + Rust)
+# 2. Ejecutar en modo desarrollo (hot reload React + Rust)
 pnpm tauri dev
 
-# Verificar tipos y compilar frontend
+# 3. Verificar tipos y compilar frontend
 pnpm run build
 
-# Ejecutar tests unitarios y linter de Rust
+# 4. Ejecutar tests unitarios y linter de Rust
 cd src-tauri
 cargo test
 cargo clippy --all-targets -- -D warnings
 
-# Generar instalador de producción (.exe NSIS)
+# 5. Generar instalador de producción (.exe NSIS)
 pnpm tauri build
 ```
 
 ---
 
-Desarrollado por **Ramiro Lacci** · *WaveFrame Studio*
+## Privacidad y seguridad
+- **100% offline:** no realiza peticiones externas, no recopila métricas ni telemetría.
+- **Papelera primero:** todos los archivos eliminados se mueven a la Papelera de reciclaje de Windows.
+- **Estado fresco por sesión:** al salir por completo y volver a abrir la app, los análisis arrancan limpios para reflejar siempre el estado real del disco.
+
+---
+
+<div align="center">
+  Desarrollado por <strong>Ramiro Lacci</strong> · <em>WaveFrame Studio</em>
+</div>
