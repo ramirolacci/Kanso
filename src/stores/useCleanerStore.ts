@@ -25,6 +25,7 @@ interface CleanerState {
   setActiveCategory: (category: string) => void;
   runScan: (path: string) => Promise<void>;
   cancelScan: () => Promise<void>;
+  setResultForDrive: (drivePath: string, result: CleanScanResult) => void;
   togglePath: (path: string) => void;
   selectPaths: (paths: string[]) => void;
   clearSelection: () => void;
@@ -94,6 +95,17 @@ export const useCleanerStore = create<CleanerState>((set, get) => ({
     } catch {
       // Ignore if already finished
     }
+  },
+
+  setResultForDrive: (drivePath, result) => {
+    const key = normalizeDriveKey(drivePath);
+    set({
+      resultsByDrive: { ...get().resultsByDrive, [key]: result },
+      selectedPaths: [],
+      activeCategory: "all",
+      lastBatch: null,
+      error: null,
+    });
   },
 
   togglePath: (path) => {

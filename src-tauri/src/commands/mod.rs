@@ -38,6 +38,31 @@ pub fn open_main_window(section: Option<String>, app: AppHandle) -> AppResult<()
     Ok(())
 }
 
+#[derive(serde::Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct CleanerHandoff {
+    drive: String,
+    result: CleanScanResult,
+}
+
+#[tauri::command]
+pub fn open_cleaner_with_result(
+    drive: String,
+    result: CleanScanResult,
+    app: AppHandle,
+) -> AppResult<()> {
+    if let Some(popover) = app.get_webview_window("tray-popover") {
+        let _ = popover.hide();
+    }
+    if let Some(main_win) = app.get_webview_window("main") {
+        let _ = main_win.unminimize();
+        let _ = main_win.show();
+        let _ = main_win.set_focus();
+    }
+    let _ = app.emit("kanso:cleaner-result", CleanerHandoff { drive, result });
+    Ok(())
+}
+
 #[tauri::command]
 pub fn quit_app(app: AppHandle) -> AppResult<()> {
     app.exit(0);

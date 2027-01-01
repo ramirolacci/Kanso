@@ -123,6 +123,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::health_check,
             commands::open_main_window,
+            commands::open_cleaner_with_result,
             commands::quit_app,
             commands::list_drives,
             commands::list_user_folders,

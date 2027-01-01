@@ -8,8 +8,9 @@ import { AnalyzerView } from "./features/analyzer/AnalyzerView";
 import { CleanerView } from "./features/cleaner/CleanerView";
 import { DuplicatesView } from "./features/duplicates/DuplicatesView";
 import { useAppStore } from "./stores/useAppStore";
+import { useCleanerStore } from "./stores/useCleanerStore";
 import { useScanStore } from "./stores/useScanStore";
-import type { NavSection } from "./types/kanso";
+import type { CleanScanResult, NavSection } from "./types/kanso";
 
 export default function App() {
   const activeSection = useAppStore((s) => s.activeSection);
@@ -21,7 +22,9 @@ export default function App() {
   useEffect(() => {
     void loadInitialData();
 
-    let unlisten: (() => void) | undefined;
+    let unlistenNav: (() => void) | undefined;
+    let unlistenCleaner: (() => void) | undefined;
+
     listen<string>("kanso:navigate", (event) => {
       const target = event.payload;
       if (target === "analyzer" || target === "duplicates" || target === "cleaner") {
@@ -29,12 +32,27 @@ export default function App() {
       }
     })
       .then((fn) => {
-        unlisten = fn;
+        unlistenNav = fn;
+      })
+      .catch(() => {});
+
+    listen<{ drive: string; result: CleanScanResult }>(
+      "kanso:cleaner-result",
+      (event) => {
+        const { drive, result } = event.payload;
+        useAppStore.getState().setSelectedDrive(drive);
+        useCleanerStore.getState().setResultForDrive(drive, result);
+        setActiveSection("cleaner");
+      },
+    )
+      .then((fn) => {
+        unlistenCleaner = fn;
       })
       .catch(() => {});
 
     return () => {
-      unlisten?.();
+      unlistenNav?.();
+      unlistenCleaner?.();
     };
   }, [loadInitialData, setActiveSection]);
 

@@ -16,6 +16,8 @@ export const tauriApi = {
   healthCheck: () => invoke<SystemHealth>("health_check"),
   openMainWindow: (section?: string) =>
     invoke<void>("open_main_window", { section: section ?? null }),
+  openCleanerWithResult: (drive: string, result: CleanScanResult) =>
+    invoke<void>("open_cleaner_with_result", { drive, result }),
   quitApp: () => invoke<void>("quit_app"),
   listDrives: () => invoke<DriveInfo[]>("list_drives"),
   listUserFolders: () => invoke<QuickFolder[]>("list_user_folders"),
